@@ -1,0 +1,3269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arduino 智慧資源回收分類網站互動模擬系統</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bottle: #2563eb;
+      --bottle-dark: #1d4ed8;
+      --foil: #0d9488;
+      --foil-dark: #0f766e;
+      --can: #ea580c;
+      --can-dark: #c2410c;
+      --purple: #7c3aed;
+      --purple-dark: #6d28d9;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --radius: 12px;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 14px;
+    }
+    button, input, textarea, select { font-family: inherit; }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.2px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .top-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
+    }
+    .badge.ok { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .badge.info { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+    .badge.warn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+
+    .btn-admin-lock {
+      border: 1px solid #cbd5e1;
+      background: #0f172a;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-admin-lock:hover { background: #1e293b; }
+    .btn-admin-lock.unlocked {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .btn-admin-lock.unlocked:hover { background: #bbf7d0; }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1040px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 10px 14px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .card-body { padding: 14px; }
+
+    /* Segmented & Buttons */
+    .seg-group {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 2px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: #334155;
+      padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-purple { background: var(--purple); border-color: var(--purple-dark); color: #fff; }
+    .btn-purple:hover:not(:disabled) { background: var(--purple-dark); }
+    .btn-danger { background: var(--danger-bg); border-color: #fca5a5; color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { background: #fee2e2; }
+    .btn.active-toggle { background: #dbeafe; border-color: #60a5fa; color: #1e40af; }
+
+    /* Cabinet Canvas */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    #cabinetCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 640 / 580;
+    }
+
+    /* Fig 2 Style Drop Buttons */
+    .drop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .drop-btn {
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 10px 8px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.12s, background 0.15s, box-shadow 0.15s;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+    .drop-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16); }
+    .drop-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .drop-btn .sub { font-size: 11px; font-weight: 500; opacity: 0.9; }
+    .drop-btn.bottle { background: var(--bottle); border-color: var(--bottle-dark); }
+    .drop-btn.bottle:hover:not(:disabled) { background: var(--bottle-dark); }
+    .drop-btn.foil { background: var(--foil); border-color: var(--foil-dark); }
+    .drop-btn.foil:hover:not(:disabled) { background: var(--foil-dark); }
+    .drop-btn.can { background: var(--can); border-color: var(--can-dark); }
+    .drop-btn.can:hover:not(:disabled) { background: var(--can-dark); }
+    @media (max-width: 520px) {
+      .drop-btn { font-size: 12px; padding: 9px 4px; }
+      .drop-btn .sub { font-size: 10px; }
+    }
+
+    /* Fig 2 Sub Action Row */
+    .sub-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 9px;
+      align-items: center;
+    }
+
+    /* Fig 2 4-Column Summary Row */
+    .summary-stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 520px) {
+      .summary-stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .sum-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .sum-card .lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .sum-card .val { font-size: 18px; font-weight: 800; font-family: var(--mono); margin-top: 1px; color: var(--text); }
+    .sum-card .val.ok { color: var(--success); }
+    .sum-card .val.err { color: var(--danger); }
+
+    /* Jam Diagnostic Banner */
+    .jam-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1.5px solid #f87171;
+      color: #991b1b;
+      font-size: 12.5px;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .jam-banner.show { display: flex; }
+    .jam-banner strong { display: block; margin-bottom: 2px; font-size: 13px; }
+    .jam-hint-text { color: #7f1d1d; font-size: 12px; }
+
+    /* OLED */
+    .oled-bezel {
+      background: #0f172a;
+      border: 3px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.6);
+    }
+    .oled-label {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    #oledCanvas {
+      width: 100%;
+      max-width: 384px;
+      height: auto;
+      aspect-ratio: 2 / 1;
+      background: #000;
+      border-radius: 4px;
+      image-rendering: pixelated;
+      border: 1px solid #1e293b;
+    }
+    .oled-quick {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+      justify-content: center;
+    }
+
+    /* Pins & State */
+    .pins-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .pin-box {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .pin-box .pin-name { font-weight: 700; font-family: var(--mono); font-size: 11px; color: #334155; }
+    .pin-box .pin-val { font-family: var(--mono); font-weight: 800; font-size: 11.5px; }
+    .pin-box.active-low { background: #fef3c7; border-color: #f59e0b; }
+    .pin-box.active-low .pin-val { color: #b45309; }
+
+    .state-pills-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 10px;
+    }
+    .state-pill {
+      text-align: center;
+      padding: 5px 4px;
+      border-radius: 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid var(--border);
+    }
+    .state-pill.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #1d4ed8;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+    }
+
+    /* History */
+    .history-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 10px;
+      min-height: 24px;
+    }
+    .hist-pill {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    .hist-pill.ok { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .hist-pill.err { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+    /* Serial Monitor */
+    .serial-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      border-radius: 9px;
+      padding: 10px;
+      height: 195px;
+      overflow-y: auto;
+      border: 1px solid #1e293b;
+    }
+    .log-line { white-space: pre-wrap; word-break: break-all; }
+    .log-time { color: #64748b; margin-right: 6px; }
+    .log-info { color: #93c5fd; }
+    .log-ok { color: #86efac; }
+    .log-warn { color: #fcd34d; }
+    .log-err { color: #fca5a5; font-weight: 700; }
+
+    /* Admin Panel (Hidden in exhibition mode by default) */
+    #adminPanel { display: none; }
+    #adminPanel.unlocked { display: block; }
+
+    .admin-banner {
+      padding: 12px 14px;
+      background: linear-gradient(90deg, #ecfdf5 0%, #f0f9ff 100%);
+      border-bottom: 1px solid #bbf7d0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .admin-banner-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #166534;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .admin-banner-sub {
+      font-size: 12px;
+      color: #334155;
+      margin-top: 4px;
+    }
+    .admin-banner-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .admin-sim-bar {
+      padding: 10px 14px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .admin-sim-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Tabs */
+    .tabs-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 14px 0;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 9px 9px 0 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--primary);
+      border-color: var(--border);
+      position: relative;
+      top: 1px;
+    }
+    .tab-panel { display: none; padding: 14px; }
+    .tab-panel.active { display: block; }
+
+    /* Dimension Editor Grid */
+    .dim-sections {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1240px) { .dim-sections { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 720px) { .dim-sections { grid-template-columns: 1fr; } }
+
+    .dim-group {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .dim-group h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: opacity 0.2s;
+    }
+    .slider-item.disabled-item {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      gap: 6px;
+    }
+    .slider-top label { color: #334155; font-weight: 600; }
+    .slider-inputs {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .slider-inputs input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--primary); }
+    .slider-inputs input[type="number"] {
+      width: 62px;
+      padding: 2px 5px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      text-align: right;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .unit { font-size: 11px; color: var(--muted); font-family: var(--mono); min-width: 26px; flex-shrink: 0; }
+
+    /* Motor Pivot Adjustment Card */
+    .pivot-panel {
+      margin-top: 12px;
+      border: 1px solid #bfdbfe;
+      background: #f8fbff;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .pivot-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pivot-header h3 { font-size: 13.5px; font-weight: 800; color: #1e3a8a; }
+    .pivot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 780px) { .pivot-grid { grid-template-columns: 1fr; } }
+    .pivot-box {
+      border-radius: 9px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .pivot-box.d9 { border-color: #93c5fd; background: #eff6ff; }
+    .pivot-box.d10 { border-color: #d8b4fe; background: #faf5ff; }
+    .pivot-box h4 { font-size: 12.5px; font-weight: 700; }
+    .pivot-box.d9 h4 { color: #1d4ed8; }
+    .pivot-box.d10 h4 { color: #6d28d9; }
+    .pivot-readout {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.78);
+    }
+    .pivot-box.d9 .pivot-readout { color: #1d4ed8; }
+    .pivot-box.d10 .pivot-readout { color: #6d28d9; }
+
+    /* Diagnostics Grid */
+    .diag-panel {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      background: #fff;
+    }
+    .diag-panel h3 { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 1080px) { .diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .diag-grid { grid-template-columns: 1fr; } }
+    .diag-item {
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .diag-item.ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .diag-item.tight { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .diag-item.bad { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .diag-val { font-family: var(--mono); font-weight: 800; font-size: 13px; }
+
+    /* Angles Tab */
+    .angles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 780px) { .angles-grid { grid-template-columns: 1fr; } }
+
+    .code-editor {
+      width: 100%;
+      height: 290px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: #0f172a;
+      color: #e2e8f0;
+      resize: vertical;
+    }
+
+    /* Admin Password Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+      backdrop-filter: blur(2px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      width: 100%;
+      max-width: 360px;
+      padding: 20px;
+    }
+    .modal-card.shake { animation: shakeX 0.34s ease; }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .modal-card h2 { font-size: 16px; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .modal-card p { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+    .modal-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 9px;
+      font-size: 15px;
+      font-family: var(--mono);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .modal-input:focus { border-color: var(--primary); }
+    .modal-err {
+      min-height: 18px;
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--danger);
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 1200;
+      max-width: calc(100vw - 40px);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">♻</div>
+        <div>
+          <h1>Arduino 智慧資源回收分類網站互動模擬系統</h1>
+          <p>展示鎖定模式・實機量測預設・管理層 JSON 配置匯出/導入・真實 2D 剛體 OBB 物理</p>
+        </div>
+      </div>
+      <div class="top-badges">
+        <span class="badge info">Uno R3・D2/D3/D4・D9(藍)/D10(紫)</span>
+        <span class="badge ok" id="physicsBadge">展示就緒・SAT 8-Substep</span>
+        <button type="button" class="btn-admin-lock" id="btnOpenAdmin">🔒 管理層設定</button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Layout -->
+    <div class="main-grid">
+      <!-- Left: Physical Cabinet Simulation -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">🏗️ 機台物理模擬視圖（實測縮放）</div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <span style="font-size:11.5px; color:var(--muted); font-weight:600;">比例：</span>
+            <div class="seg-group" id="scaleSeg">
+              <button type="button" class="seg-btn" data-scale="0.80">小</button>
+              <button type="button" class="seg-btn active" data-scale="1.00">適中</button>
+              <button type="button" class="seg-btn" data-scale="1.14">大</button>
+            </div>
+            <button type="button" class="btn btn-sm active-toggle" id="btnToggleCad">📏 CAD尺寸標註</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="canvas-wrap">
+            <canvas id="cabinetCanvas" width="640" height="580"></canvas>
+          </div>
+
+          <!-- Jam Banner -->
+          <div class="jam-banner" id="jamBanner">
+            <div style="font-size:18px;">⚠️</div>
+            <div style="flex:1;">
+              <strong id="jamBannerTitle">偵測到物件卡住！</strong>
+              <div class="jam-hint-text" id="jamBannerDetail"></div>
+            </div>
+            <button type="button" class="btn btn-sm btn-danger" id="btnResumeJam" style="display:none;">繼續 / 歸位</button>
+          </div>
+
+          <!-- Fig 2 Style Solid Drop Buttons -->
+          <div class="drop-grid">
+            <button type="button" class="drop-btn bottle" id="btnDropBottle">
+              <span>🧴 投入寶特瓶</span>
+              <span class="sub" id="subBottle">14.5×6.4 cm (左槽)</span>
+            </button>
+            <button type="button" class="drop-btn foil" id="btnDropFoil">
+              <span>🧃 投入鋁箔包</span>
+              <span class="sub" id="subFoil">11.5×4.9 cm (中槽)</span>
+            </button>
+            <button type="button" class="drop-btn can" id="btnDropCan">
+              <span>🥫 投入鐵鋁罐</span>
+              <span class="sub" id="subCan">9.0×7.0 cm (右槽)</span>
+            </button>
+          </div>
+
+          <!-- Fig 2 Action Row -->
+          <div class="sub-action-row">
+            <button type="button" class="btn btn-purple" id="btnRandomTest">🎲 隨機混測 (15次)</button>
+            <button type="button" class="btn btn-danger" id="btnStopReset">■ 停止 / 歸位重置</button>
+            <button type="button" class="btn" id="btnRebootInit">🔄 重新開機 (Init)</button>
+            <button type="button" class="btn" id="btnClearStats">🧹 清空統計</button>
+          </div>
+
+          <!-- Fig 2 4-Column Summary Row -->
+          <div class="summary-stats-row">
+            <div class="sum-card">
+              <div class="lbl">總投入次數</div>
+              <div class="val" id="statTotal">0</div>
+            </div>
+            <div class="sum-card">
+              <div class="lbl">分類成功</div>
+              <div class="val ok" id="statCorrect">0</div>
+            </div>
+            <div class="sum-card">
+              <div class="lbl">錯誤 / 卡住</div>
+              <div class="val err" id="statError">0</div>
+            </div>
+            <div class="sum-card">
+              <div class="lbl">成功率</div>
+              <div class="val" id="statRate">100%</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: OLED + Pins + Serial Monitor -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">🖥️ 128×64 OLED 螢幕與感測器狀態</div>
+          <span class="badge warn" id="modeBadge">20261217OLED.ino 邏輯</span>
+        </div>
+        <div class="card-body">
+          <div class="oled-bezel">
+            <div class="oled-label">
+              <span>SSD1306 I2C (0x3C)</span>
+              <span id="oledStateLabel">STANDBY</span>
+            </div>
+            <canvas id="oledCanvas" width="128" height="64"></canvas>
+          </div>
+          <div class="oled-quick">
+            <button type="button" class="btn btn-sm" data-oled="init">初始化</button>
+            <button type="button" class="btn btn-sm" data-oled="standby">待機中</button>
+            <button type="button" class="btn btn-sm" data-oled="bottle">寶特瓶</button>
+            <button type="button" class="btn btn-sm" data-oled="foil">鋁箔包</button>
+            <button type="button" class="btn btn-sm" data-oled="can">鐵鋁罐</button>
+            <button type="button" class="btn btn-sm" data-oled="done">分類完成</button>
+          </div>
+
+          <!-- Pins -->
+          <div class="pins-grid">
+            <div class="pin-box" id="pinIrBox">
+              <span class="pin-name">D2 IR 紅外線</span>
+              <span class="pin-val" id="pinIrVal">HIGH (無物)</span>
+            </div>
+            <div class="pin-box" id="pinCapBox">
+              <span class="pin-name">D3 電容式</span>
+              <span class="pin-val" id="pinCapVal">HIGH (無)</span>
+            </div>
+            <div class="pin-box" id="pinIndBox">
+              <span class="pin-name">D4 電感式</span>
+              <span class="pin-val" id="pinIndVal">HIGH (非金)</span>
+            </div>
+          </div>
+
+          <!-- FSM States -->
+          <div class="state-pills-grid">
+            <div class="state-pill" data-fsm="INIT">INIT</div>
+            <div class="state-pill active" data-fsm="STANDBY">STANDBY</div>
+            <div class="state-pill" data-fsm="DETECT">DETECT</div>
+            <div class="state-pill" data-fsm="SORTING">SORTING</div>
+            <div class="state-pill" data-fsm="DONE">DONE</div>
+          </div>
+
+          <div class="history-bar" id="historyBar"></div>
+
+          <!-- Serial Monitor -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 6px;">
+            <span style="font-size:12.5px; font-weight:700;">📟 Serial Monitor (9600 baud)</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm" id="btnCopyLog">複製 Log</button>
+              <button type="button" class="btn btn-sm" id="btnClearLog">清除</button>
+            </div>
+          </div>
+          <div class="serial-box" id="serialBox"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Admin-Only Control Panel (Hidden in exhibition mode until unlocked) -->
+    <section class="card" id="adminPanel">
+      <div class="admin-banner">
+        <div>
+          <div class="admin-banner-title">🔓 管理層編輯模式已解鎖</div>
+          <div class="admin-banner-sub">調整參數會即時同步 CAD 尺寸線、馬達轉軸物理與碰撞箱；可匯出或導入 JSON 配置檔。</div>
+        </div>
+        <div class="admin-banner-actions">
+          <button type="button" class="btn btn-sm btn-primary" id="btnSavePreset">💾 儲存為展示預設</button>
+          <button type="button" class="btn btn-sm" id="btnExportConfig">📥 下載配置檔 (.json)</button>
+          <button type="button" class="btn btn-sm" id="btnImportConfig">📤 導入配置檔 (.json)</button>
+          <input type="file" id="configFileInput" accept=".json,application/json" style="display:none;" />
+          <button type="button" class="btn btn-sm" id="btnLockAdmin">🔒 鎖定並返回展示</button>
+        </div>
+      </div>
+
+      <!-- Admin-only testing & debug controls -->
+      <div class="admin-sim-bar">
+        <div class="admin-sim-group">
+          <span style="font-size:12px; color:var(--muted); font-weight:700;">速度：</span>
+          <div class="seg-group" id="speedSeg">
+            <button type="button" class="seg-btn" data-speed="0.5">0.5x</button>
+            <button type="button" class="seg-btn active" data-speed="1">1x</button>
+            <button type="button" class="seg-btn" data-speed="2">2x</button>
+            <button type="button" class="seg-btn" data-speed="4">4x</button>
+          </div>
+          <span style="font-size:12px; color:var(--muted); font-weight:700;">姿態：</span>
+          <div class="seg-group" id="poseSeg">
+            <button type="button" class="seg-btn" data-pose="random">自然隨機</button>
+            <button type="button" class="seg-btn" data-pose="upright">直立</button>
+            <button type="button" class="seg-btn active" data-pose="flat">橫放</button>
+          </div>
+        </div>
+        <div class="admin-sim-group">
+          <label class="inline-check">
+            <input type="checkbox" id="chkPauseOnJam" /> 卡住時暫停檢視
+          </label>
+          <button type="button" class="btn btn-sm" id="btnClearJams" title="清除畫面上的紅色卡件 ✕ 標記">清除卡件 ✕</button>
+          <label class="inline-check">
+            <input type="checkbox" id="chkLsb" /> LSB 位元順序
+          </label>
+        </div>
+      </div>
+
+      <div class="tabs-header">
+        <button type="button" class="tab-btn active" data-tab="tabDims">📐 實測尺寸與物理控制</button>
+        <button type="button" class="tab-btn" data-tab="tabAngles">🔧 擋板角度微調（含方向反轉與匯出常數）</button>
+        <button type="button" class="tab-btn" data-tab="tabCode">Arduino 程式碼匯入與編輯</button>
+      </div>
+
+      <!-- Tab 1: Dimensions, Pivot & Physics -->
+      <div class="tab-panel active" id="tabDims">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+          <div style="font-size:12.5px; color:var(--muted);">
+            調整任何數值皆會即時更新機台 CAD 圖面、上方開放式斜坡、碰撞箱與下方幾何淨空診斷（單位：cm）。
+          </div>
+          <button type="button" class="btn btn-sm" id="btnRestoreDims">↩️ 還原實測預設尺寸</button>
+        </div>
+
+        <div class="dim-sections">
+          <!-- Cabinet & Bins -->
+          <div class="dim-group">
+            <h3><span>機台外框與分隔槽</span></h3>
+            <div id="grpCabinet"></div>
+          </div>
+
+          <!-- Baffles -->
+          <div class="dim-group">
+            <h3><span>馬達擋板位置與長度</span></h3>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; font-size:11.5px; margin-bottom:2px;">
+              <label style="font-weight:600; color:#334155;">D9基準:
+                <select id="selD9Ref" style="font-size:11.5px; padding:2px 4px; border-radius:5px; border:1px solid var(--border-strong);">
+                  <option value="edge">量到左板邊緣</option>
+                  <option value="center">量到轉軸中心</option>
+                </select>
+              </label>
+              <label style="font-weight:600; color:#334155;">D10基準:
+                <select id="selD10Ref" style="font-size:11.5px; padding:2px 4px; border-radius:5px; border:1px solid var(--border-strong);">
+                  <option value="center">量到轉軸中心</option>
+                  <option value="edge">量到右板邊緣</option>
+                </select>
+              </label>
+            </div>
+            <div style="font-size:11.5px; margin-bottom:2px;">
+              <label style="font-weight:600; color:#334155;">高度模式:
+                <select id="selHeightMode" style="font-size:11.5px; padding:2px 4px; border-radius:5px; border:1px solid var(--border-strong); max-width:100%;">
+                  <option value="top">依 #3 D9 距機台頂端高度</option>
+                  <option value="offsets">依 #1 / #2 高度距離決定 (實算間隔)</option>
+                  <option value="gap">鎖定兩板垂直間隔</option>
+                </select>
+              </label>
+            </div>
+            <div id="grpBaffles"></div>
+            <div id="baffleComputedInfo" style="font-size:11.5px; color:var(--primary); font-family:var(--mono); font-weight:700;"></div>
+          </div>
+
+          <!-- Top Sloped Sensing Platform -->
+          <div class="dim-group">
+            <h3><span>上方感測斜坡參數</span></h3>
+            <label class="inline-check" style="font-size:11.5px; background:#fff; border:1px solid var(--border); border-radius:7px; padding:5px 8px;">
+              <input type="checkbox" id="chkChuteRails" /> 斜坡加裝左右擋邊（測試用）
+            </label>
+            <div id="grpRamp"></div>
+            <div style="font-size:11px; color:var(--muted); line-height:1.4;">
+              預設無左右擋邊，完全對應實機照片的寬敞開放式「感測區」厚紙板斜坡。
+            </div>
+          </div>
+
+          <!-- Physics & Items -->
+          <div class="dim-group">
+            <h3><span>物理參數與回收物尺寸</span></h3>
+            <div id="grpPhysics"></div>
+          </div>
+        </div>
+
+        <!-- Dedicated Motor Shaft Pivot Adjustment Panel -->
+        <div class="pivot-panel">
+          <div class="pivot-header">
+            <h3>🔩 馬達轉軸位置調整 (D9 / D10)</h3>
+            <button type="button" class="btn btn-sm" id="btnResetPivots">↩️ 重置轉軸至中央</button>
+          </div>
+          <div class="pivot-grid">
+            <div class="pivot-box d9">
+              <h4>上層馬達 D9 轉軸 (藍色)</h4>
+              <div id="grpD9Pivot"></div>
+              <div class="pivot-readout" id="d9PivotReadout"></div>
+            </div>
+            <div class="pivot-box d10">
+              <h4>下層馬達 D10 轉軸 (紫色)</h4>
+              <div id="grpD10Pivot"></div>
+              <div class="pivot-readout" id="d10PivotReadout"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Geometric Clearance Diagnostics -->
+        <div class="diag-panel">
+          <h3>🔎 幾何淨空診斷（即時計算）</h3>
+          <div class="diag-grid" id="diagGrid"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Servo Angles & Invert -->
+      <div class="tab-panel" id="tabAngles">
+        <div class="angles-grid">
+          <div class="dim-group">
+            <h3>
+              <span>上層擋板 D9 (藍色 Servo 9)</span>
+              <label class="inline-check"><input type="checkbox" id="chkInvD9" /> D9 方向反轉 (鏡像)</label>
+            </h3>
+            <div id="grpD9Angles"></div>
+          </div>
+          <div class="dim-group">
+            <h3>
+              <span>下層擋板 D10 (紫色 Servo 10)</span>
+              <label class="inline-check"><input type="checkbox" id="chkInvD10" /> D10 方向反轉 (鏡像)</label>
+            </h3>
+            <div id="grpD10Angles"></div>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnCopyConstants">📋 複製 Arduino 角度常數</button>
+          <button type="button" class="btn btn-sm" id="btnRestoreAngles">↩️ 還原預設角度</button>
+          <span style="font-size:12px; color:var(--muted);">方向定義：90° 水平 <code>—</code>，125° 左端下傾 <code>↙</code>，50° 右端下傾 <code>↘</code>（與實機方向一致）。</span>
+        </div>
+      </div>
+
+      <!-- Tab 3: Arduino Sketch Import & Edit -->
+      <div class="tab-panel" id="tabCode">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; align-items:center;">
+          <input type="file" id="inoFileInput" accept=".ino,.txt,.cpp" style="display:none;" />
+          <button type="button" class="btn btn-sm" id="btnUploadIno">📂 上傳 .ino 檔案</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnParseIno">⚙️ 解析並套用角度常數</button>
+          <button type="button" class="btn btn-sm" id="btnRestoreIno">↩️ 還原 20261217OLED.ino</button>
+        </div>
+        <textarea class="code-editor" id="inoEditor" spellcheck="false"></textarea>
+      </div>
+    </section>
+  </div>
+
+  <!-- Admin Password Modal -->
+  <div class="modal-backdrop" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="modal-card" id="adminModalCard">
+      <h2 id="adminModalTitle">🔒 管理層驗證</h2>
+      <p>輸入管理密碼以解鎖實測尺寸、馬達轉軸、角度微調與配置檔管理面板。</p>
+      <input type="password" inputmode="numeric" class="modal-input" id="adminPwdInput" placeholder="請輸入管理密碼" autocomplete="off" />
+      <div class="modal-err" id="adminModalErr"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" id="btnCancelAdmin">取消</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnSubmitAdmin">解鎖</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. VERBATIM 128x64 OLED BITMAPS & DEFAULT ARDUINO SKETCH
+    // =========================================================================
+    const BMP_DATA = {
+      init: { startRow: 22, rows: [
+        "00000006060040000406001300000000",
+        "00018006060063ff0406003300000000",
+        "000700047ff020230ccc803300000000",
+        "003c000c0c03fc230cccc06300000000",
+        "00f1801998000c230fd8406300000000",
+        "0007181f988008633fd860c300000000",
+        "003c701f30c0186308b7e0c300000000",
+        "00ffc00233e0126318bfb1c3ff000000",
+        "000790067fe036631880114300000000",
+        "001e180d89307c431980034300000000",
+        "0079fc099900fc4319bfe04300000000",
+        "00fff61f9901ecc31d30204300000000",
+        "0003023c990366c30730204300000000",
+        "001b3000113061830330204303000000",
+        "00731c1fb130618207b0204303000000",
+        "01e3061ea13063020cf020430339ce00",
+        "0383031261306602183fe0430339ce00",
+        "000f0030c1e0643e30302041fe000000"
+      ]},
+      standby: { startRow: 22, rows: [
+        "0180c000000000000000003180041000",
+        "0080c00c3f000e003fffc03180043000",
+        "07fffe0c210002003000c23100143000",
+        "0000c00c210002003000c233fe343fe0",
+        "000ffc7f610007003000c233183f6d60",
+        "07e0c00c6100070033fcc2321834c960",
+        "001ffe0cc1000700330cc23618248b40",
+        "0000000c81e00d00330cc23418241b40",
+        "07e7fc0c00000d80330cc23d18641240",
+        "00040c0fffc00980330cc2311007b240",
+        "00040c3e60801880330cc231b00f6640",
+        "0007fc7c218030c033fcc271b03cc440",
+        "03e40c0c310030603000c3f0e064cc40",
+        "02240c0c1b0060203000c330e0041840",
+        "0227fc0c0e00c0303000c030e0043040",
+        "022c0c0c1f0180183fffc031b00460c0",
+        "03ec0c0cf3c3000c3000c0371c0460c0",
+        "02287839c0e600063000c03c06040780"
+      ]},
+      done: { startRow: 22, rows: [
+        "00000000000000060000000000000000",
+        "000008e01b7ff00300000cc000000000",
+        "000018200b4101fffe000ce000000000",
+        "000018300fc3010002000c0000000000",
+        "00003010030fe100020ffff000000000",
+        "000060183fe8217ffa0c040000000000",
+        "0000c00c03082000000c040000000000",
+        "000180060fcfe000000c046000000000",
+        "00037ffb1b682000000fe44000000000",
+        "0000061813682000000c66c000000000",
+        "0000041800cfe3ffff0c668000000000",
+        "00000c1803082018c00c678000000000",
+        "00000c183fe82018c008630000000000",
+        "00001818030fe018c018670000000000",
+        "0000301003860010c31bcf3000000000",
+        "0000701006c6c070c3181db000000000",
+        "0000c0300c5c61e0c23030f000000000",
+        "000181e018183380fe3060e000000000"
+      ]},
+      commonHdrStartRow: 5,
+      commonHdr: [
+        "0000000000058138183fc00000000000",
+        "000000000005f1280800c00000000000",
+        "00000000000f17e80803800000000000",
+        "00000000000e514e1802000000000000",
+        "00000000001d63fc1c02000000000000",
+        "000000000005572c2402000000000000",
+        "00000000000751386602000000000000",
+        "0000000000065938c302000000000000",
+        "000000000005c3e6818e000000000000"
+      ],
+      commonFtrStartRow: 39,
+      commonFtr: [
+        "00000000000040000000000000000000",
+        "0000077f850180887f820161ffe00000",
+        "00000e4095f7c1bf041fe131e4700000",
+        "00000c5e9521b1d404040213fe300000",
+        "00001c529663d0be24098619fe380000",
+        "000018529541f9d6279fe7fcf2180000",
+        "0000185e9cc7c9d424198093fe1c0000",
+        "0000384094c3781524098110de1c0000",
+        "0000307f85c649a724098310ee0c0000",
+        "000030408721c026ffcff661130c0000",
+        "000030000000000000000000000c0000",
+        "000030000000000000000000000e0000",
+        "000030000000000000000000000e0000",
+        "000030000000000000000000000e0000",
+        "000030000000000000000000000c0000",
+        "00003001ae7f8881009c0c00000c0000",
+        "00003001fa7fbfe3f8940400000c0000",
+        "00003801ee4c83e6abf40400001c0000",
+        "00003801aa7f9ff4a8a70c00001c0000",
+        "00001801ea5e9fe129fe0e0000180000",
+        "00001c01ae529fe24b96120000380000",
+        "00000c03fa5e9624c89c330000300000",
+        "00000e00d25e9fe1889c618000700000",
+        "000007013641966239f340c000e00000"
+      ],
+      bottleBodyStartRow: 17,
+      bottleBody: [
+        "000000000c0000000410000380000000",
+        "0000000ffffc08080637fc03c0000000",
+        "0000000c020c080803330003c0000000",
+        "00000007f7f869ffc1630003c0000000",
+        "00000000c0c0680800030007e0000000",
+        "00000007fffc7f0807fbf00ff0000000",
+        "00000000c4c848080322101ff0000000",
+        "0000000ff7f8c8ff8322101ff0000000",
+        "000000000000cb000323301ff8000000",
+        "00000003fff00e030323b01ff8000000",
+        "0000000300301dffcffeb01ff8000000",
+        "00000003fff078030326f01ff8000000",
+        "000000030030c8c30326301ff8000000",
+        "00000003fff008630226301ff8000000",
+        "00000003003008230226301ff8000000",
+        "00000003fff008330627ac1ff8000000",
+        "00000001e1f0080304272c1ff8000000",
+        "0000000780fc081e0c2c381ff8000000",
+        "00000000000000000000001ff0000000",
+        "00000000000000000000000fe0000000"
+      ],
+      foilBodyStartRow: 17,
+      foilBody: [
+        "0000000080001818000000001f000000",
+        "00000001c7f810300040000020000000",
+        "0000000164083fbfc0c0000300000000",
+        "000000033408246401fff80fe0000000",
+        "00000006140866460300081ffc000000",
+        "0000000c0408c2120600181ff0000000",
+        "0000000fe7f830300c00181fc0000000",
+        "0000000180c019ff81ff181fc0000000",
+        "0000000180800d008103181bc0000000",
+        "0000000ff180610081031818c0000000",
+        "000000018ffc710081031818c0000000",
+        "00000005bc0c19ff81ff1818c0000000",
+        "00000005ac0c01008100181fc0000000",
+        "00000007ec0c0d008100701fc0000000",
+        "000000078c0c190081000c1fc0000000",
+        "00000001fc0c310081000c07c0000000",
+        "00000007cffc61ff81800c00c0000000",
+        "0000000e0c0cc10081fff80000000000"
+      ],
+      canBodyStartRow: 17,
+      canBody: [
+        "000000018660080002026001f8000000",
+        "0000000186781c7f823e7c07fe000000",
+        "00000003dfe8164087e2601fff000000",
+        "00000006466033408580001fff800000",
+        "000000043ffc6140859f7c1fff800000",
+        "0000000fc060c0408d9b4c1fff800000",
+        "000000019fe8fe7f819f7c0fff000000",
+        "0000000199e8180c0fe0000fff000000",
+        "0000000199e818080184800fff000000",
+        "0000000ffff8ff1805effc0fff000000",
+        "00000001807818ffc5f8c00fff000000",
+        "00000005ffb05bc0c5fff80ffe000000",
+        "00000005c6305ac0c5e8c001f8000000",
+        "00000007dfb07ec0c5eff801f8000000",
+        "00000007862478c0c5e8c011f0000000",
+        "00000001effc1fc0c5e8c01060800000",
+        "000000079efc7cffc7effc1801800000",
+        "0000000e0098e0c0c068001fff000000",
+        "000000000000000000000007fe000000",
+        "000000000000000000000001f0000000"
+      ]
+    };
+
+    const DEFAULT_SKETCH = `// 20261217OLED.ino - Arduino 資源回收分類機
+#include <Servo.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+const int irPin  = 2;
+const int capPin = 3;
+const int indPin = 4;
+
+Servo servo9;  // D9 上層擋板 (藍色)
+Servo servo10; // D10 下層擋板 (紫色)
+
+// === 擋板角度常數 ===
+const int D9_CENTER     = 90;
+const int D9_LEFT_DOWN  = 125; // 寶特瓶
+const int D9_RIGHT_DOWN = 50;  // 往右送至 D10
+
+const int D10_CENTER     = 90;
+const int D10_LEFT_DOWN  = 130; // 鋁箔包
+const int D10_RIGHT_DOWN = 10;  // 鐵鋁罐
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(irPin, INPUT);
+  pinMode(capPin, INPUT);
+  pinMode(indPin, INPUT);
+  servo9.attach(9);
+  servo10.attach(10);
+  servo9.write(D9_CENTER);
+  servo10.write(D10_CENTER);
+}
+
+void loop() {
+  if (digitalRead(irPin) == LOW) {
+    int type = 1; // 預設 1: 寶特瓶
+    if (digitalRead(indPin) == LOW) {
+      type = 3; // 鋁箔包
+    } else if (digitalRead(capPin) == LOW) {
+      type = 2; // 鐵鋁罐
+    }
+    if (type == 1) {
+      servo9.write(D9_LEFT_DOWN);
+    } else if (type == 3) {
+      servo9.write(D9_RIGHT_DOWN);
+      servo10.write(D10_LEFT_DOWN);
+    } else if (type == 2) {
+      servo9.write(D9_RIGHT_DOWN);
+      servo10.write(D10_RIGHT_DOWN);
+    }
+    delay(1200);
+    servo9.write(D9_CENTER);
+    servo10.write(D10_CENTER);
+  }
+}`;
+
+    // =========================================================================
+    // 2. CONFIGURATION, REAL-MACHINE MEASURED DEFAULTS (v3.4) & STATE
+    // =========================================================================
+    const PRESET_KEY = "recycle_sim_v34_preset";
+    const ADMIN_GATE_HASH = "b4cd523041d59008";
+
+    const DEFAULT_DIM = {
+      totalH: 60.0,
+      baseLen: 32.0,
+      baseDepth: 10.0,
+      leftDivH: 44.5,
+      rightDivH: 20.0,
+      leftBinW: 10.0,
+      midBinW: 11.5,
+      d9Len: 11.5,
+      d9WallDist: 11.0,
+      d9RefMode: "edge",
+      d10Len: 11.5,
+      d10WallDist: 9.0,
+      d10RefMode: "center",
+      topGap: 8.5,
+      gap1: 5.5,
+      gap2: 12.5,
+      baffleGap: 17.5,
+      heightMode: "gap",
+      chuteBotW: 20.0,
+      chuteTopW: 18.0,
+      chuteH: 11.5,
+      chuteShiftX: 0.0,
+      chuteSlopeDeg: 28,
+      friction: 0.18,
+      restitution: 0.22,
+      gravityScale: 520,
+      servoSpeedDeg: 360,
+      dropOffset: 0.0,
+      dropJitter: 0.8,
+      bottleL: 14.5,
+      bottleW: 6.4,
+      foilL: 11.5,
+      foilW: 4.9,
+      canL: 9.0,
+      canW: 7.0,
+      d9PivotRatio: 50,
+      d9PivotOffX: 0.0,
+      d9PivotOffY: 0.0,
+      d10PivotRatio: 50,
+      d10PivotOffX: 0.0,
+      d10PivotOffY: 0.0
+    };
+
+    const DEFAULT_ANGLES = {
+      D9_CENTER: 90,
+      D9_LEFT_DOWN: 125,
+      D9_RIGHT_DOWN: 50,
+      D10_CENTER: 90,
+      D10_LEFT_DOWN: 130,
+      D10_RIGHT_DOWN: 10,
+      invertD9: false,
+      invertD10: false
+    };
+
+    let DIM = { ...DEFAULT_DIM };
+    let ANG = { ...DEFAULT_ANGLES };
+
+    let adminUnlocked = false;
+    let showCad = true;
+    let chuteRailsEnabled = false;
+    let scaleMult = 1.0;
+    let speedMult = 1.0;
+    let dropPose = "flat";
+    let pauseOnJam = false;
+    let currentOledMode = "standby";
+    let fsmState = "STANDBY";
+
+    const WALL_T = 0.45;   // cm
+    const BAFFLE_HH = 0.25; // cm
+
+    // Motor kinematics (deg)
+    let d9AngleDeg = ANG.D9_CENTER;
+    let d10AngleDeg = ANG.D10_CENTER;
+    let d9TargetDeg = ANG.D9_CENTER;
+    let d10TargetDeg = ANG.D10_CENTER;
+    let d9Omega = 0;  // rad/s (+X right, +Y up, CCW positive)
+    let d10Omega = 0;
+
+    // Sensor states
+    let irLow = false, capLow = false, indLow = false;
+    let upstreamTriggered = false;
+    let downstreamTriggered = false;
+
+    // Active rigid body item & timers
+    let activeItem = null;
+    let settledGhosts = [];
+    let jamHotspots = [];
+    let jamHoldTimer = 0;
+    let jammedPaused = false;
+    let resetHoldTimer = 0;
+    let rebootTimerId = null;
+
+    // Batch queue
+    let batchQueue = [];
+
+    // Stats & History
+    const stats = { bottle: 0, foil: 0, can: 0, error: 0, jam: 0 };
+    const dropHistory = [];
+
+    // Offscreen OLED
+    const offOled = document.createElement("canvas");
+    offOled.width = 128;
+    offOled.height = 64;
+    const offOledCtx = offOled.getContext("2d");
+
+    const oledCanvas = document.getElementById("oledCanvas");
+    const oledCtx = oledCanvas.getContext("2d");
+    const cabCanvas = document.getElementById("cabinetCanvas");
+    const cabCtx = cabCanvas.getContext("2d");
+
+    function gateHash(s) {
+      const data = "rs_v34_gate_" + s;
+      let h1 = 0xdeadbeef >>> 0;
+      let h2 = 0x41c6ce57 >>> 0;
+      for (let i = 0; i < data.length; i++) {
+        const c = data.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 2654435761);
+        h2 = Math.imul(h2 ^ c, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+    }
+
+    // =========================================================================
+    // 3. SINGLE-SOURCE GEOMETRY & MOTOR PIVOT KINEMATICS
+    // =========================================================================
+    function servoAngleToWorldRad(angleDeg, invert) {
+      const eff = invert ? (180 - angleDeg) : angleDeg;
+      return (eff - 90) * Math.PI / 180;
+    }
+
+    function getGeom() {
+      const baseLen = Math.max(16, DIM.baseLen);
+      const totalH = Math.max(30, DIM.totalH);
+      const leftBinW = Math.min(Math.max(4, DIM.leftBinW), baseLen - 10);
+      const midBinW = Math.min(Math.max(4, DIM.midBinW), baseLen - leftBinW - 4);
+      const rightBinW = Math.max(4, baseLen - leftBinW - midBinW);
+      const leftDivX = leftBinW;
+      const rightDivX = leftBinW + midBinW;
+
+      // Motor shaft pivot arm math
+      const d9Ratio = Math.max(10, Math.min(90, DIM.d9PivotRatio)) / 100;
+      const d9LeftArm = DIM.d9Len * d9Ratio;
+      const d9RightArm = DIM.d9Len - d9LeftArm;
+      const d9LocalCx = (d9RightArm - d9LeftArm) / 2;
+
+      const d10Ratio = Math.max(10, Math.min(90, DIM.d10PivotRatio)) / 100;
+      const d10LeftArm = DIM.d10Len * d10Ratio;
+      const d10RightArm = DIM.d10Len - d10LeftArm;
+      const d10LocalCx = (d10RightArm - d10LeftArm) / 2;
+
+      // Baseline baffle heights
+      const d10BaseY = DIM.rightDivH + DIM.gap2;
+      let d9BaseY;
+      if (DIM.heightMode === "top") {
+        d9BaseY = totalH - DIM.topGap;
+      } else if (DIM.heightMode === "offsets") {
+        d9BaseY = DIM.leftDivH + DIM.gap1;
+      } else {
+        d9BaseY = d10BaseY + DIM.baffleGap;
+      }
+
+      // Actual world pivot coordinates (single source of truth!)
+      const d9PivotX = (DIM.d9RefMode === "edge"
+        ? (DIM.d9WallDist + d9LeftArm)
+        : DIM.d9WallDist) + DIM.d9PivotOffX;
+      const d9PivotY = d9BaseY + DIM.d9PivotOffY;
+
+      const d10PivotX = (DIM.d10RefMode === "center"
+        ? (baseLen - DIM.d10WallDist)
+        : (baseLen - DIM.d10WallDist - d10RightArm)) + DIM.d10PivotOffX;
+      const d10PivotY = d10BaseY + DIM.d10PivotOffY;
+
+      const actualTopGap = totalH - d9PivotY;
+      const actualGap1 = d9PivotY - DIM.leftDivH;
+      const actualGap2 = d10PivotY - DIM.rightDivH;
+      const actualGap = d9PivotY - d10PivotY;
+
+      // Top open sloped sensing platform
+      const effBotW = Math.min(DIM.chuteBotW, baseLen);
+      const effTopW = Math.min(DIM.chuteTopW, baseLen);
+      const chuteCx = Math.max(effBotW / 2, Math.min(baseLen - effBotW / 2, d9PivotX + DIM.chuteShiftX));
+      const chuteBotLeft = chuteCx - effBotW / 2;
+      const chuteBotRight = chuteCx + effBotW / 2;
+      const chuteTopLeft = chuteCx - effTopW / 2;
+      const chuteTopRight = chuteCx + effTopW / 2;
+
+      return {
+        baseLen, totalH, leftBinW, midBinW, rightBinW,
+        leftDivX, rightDivX,
+        d9PivotX, d9PivotY, d9LeftArm, d9RightArm, d9LocalCx,
+        d10PivotX, d10PivotY, d10LeftArm, d10RightArm, d10LocalCx,
+        actualTopGap, actualGap1, actualGap2, actualGap,
+        effBotW, effTopW,
+        chuteCx, chuteBotLeft, chuteBotRight, chuteTopLeft, chuteTopRight
+      };
+    }
+
+    function getBaffleCenter(pivotX, pivotY, localCx, rad) {
+      return {
+        x: pivotX + localCx * Math.cos(rad),
+        y: pivotY + localCx * Math.sin(rad)
+      };
+    }
+
+    // =========================================================================
+    // 4. REAL 2D RIGID-BODY OBB PHYSICS ENGINE (SAT + Edge Clipping + Pivot)
+    // =========================================================================
+    function getOBBCorners(cx, cy, hw, hh, rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const ux = c * hw, uy = s * hw;
+      const vx = -s * hh, vy = c * hh;
+      return [
+        { x: cx + ux + vx, y: cy + uy + vy },
+        { x: cx - ux + vx, y: cy - uy + vy },
+        { x: cx - ux - vx, y: cy - uy - vy },
+        { x: cx + ux - vx, y: cy + uy - vy }
+      ];
+    }
+
+    function getOBBAxes(rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return [{ x: c, y: s }, { x: -s, y: c }];
+    }
+
+    function dot(a, b) { return a.x * b.x + a.y * b.y; }
+    function projectCorners(corners, axis) {
+      let min = dot(corners[0], axis), max = min;
+      for (let i = 1; i < 4; i++) {
+        const p = dot(corners[i], axis);
+        if (p < min) min = p;
+        if (p > max) max = p;
+      }
+      return { min, max };
+    }
+
+    function findBestEdge(cx, cy, hw, hh, rad, normal) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const ax0 = { x: c, y: s }, ax1 = { x: -s, y: c };
+      const d0 = dot(ax0, normal), d1 = dot(ax1, normal);
+      let n, p1, p2;
+      if (Math.abs(d0) >= Math.abs(d1)) {
+        const sgn = d0 >= 0 ? 1 : -1;
+        n = { x: ax0.x * sgn, y: ax0.y * sgn };
+        const ex = cx + n.x * hw, ey = cy + n.y * hw;
+        p1 = { x: ex - ax1.x * hh, y: ey - ax1.y * hh };
+        p2 = { x: ex + ax1.x * hh, y: ey + ax1.y * hh };
+      } else {
+        const sgn = d1 >= 0 ? 1 : -1;
+        n = { x: ax1.x * sgn, y: ax1.y * sgn };
+        const ex = cx + n.x * hh, ey = cy + n.y * hh;
+        p1 = { x: ex - ax0.x * hw, y: ey - ax0.y * hw };
+        p2 = { x: ex + ax0.x * hw, y: ey + ax0.y * hw };
+      }
+      return { p1, p2, n };
+    }
+
+    function clipSegment(p1, p2, normal, offset) {
+      const out = [];
+      const d1 = dot(normal, p1) - offset;
+      const d2 = dot(normal, p2) - offset;
+      if (d1 >= 0) out.push(p1);
+      if (d2 >= 0) out.push(p2);
+      if (d1 * d2 < 0) {
+        const t = d1 / (d1 - d2);
+        out.push({ x: p1.x + t * (p2.x - p1.x), y: p1.y + t * (p2.y - p1.y) });
+      }
+      return out;
+    }
+
+    function collideOBB(item, obs) {
+      const cA = getOBBCorners(item.x, item.y, item.hw, item.hh, item.angle);
+      const cB = getOBBCorners(obs.x, obs.y, obs.hw, obs.hh, obs.angle);
+      const axes = [...getOBBAxes(item.angle), ...getOBBAxes(obs.angle)];
+
+      let minOverlap = Infinity;
+      let bestAxis = null;
+      let refIsA = true;
+
+      for (let i = 0; i < 4; i++) {
+        const axis = axes[i];
+        const pA = projectCorners(cA, axis);
+        const pB = projectCorners(cB, axis);
+        const overlap = Math.min(pA.max, pB.max) - Math.max(pA.min, pB.min);
+        if (overlap <= 0) return null;
+        if (overlap < minOverlap) {
+          minOverlap = overlap;
+          bestAxis = axis;
+          refIsA = (i < 2);
+        }
+      }
+
+      const dx = item.x - obs.x, dy = item.y - obs.y;
+      let nx = bestAxis.x, ny = bestAxis.y;
+      if (dx * nx + dy * ny < 0) { nx = -nx; ny = -ny; }
+      const n = { x: nx, y: ny };
+
+      let refEdge, incEdge;
+      if (refIsA) {
+        refEdge = findBestEdge(item.x, item.y, item.hw, item.hh, item.angle, { x: -n.x, y: -n.y });
+        incEdge = findBestEdge(obs.x, obs.y, obs.hw, obs.hh, obs.angle, n);
+      } else {
+        refEdge = findBestEdge(obs.x, obs.y, obs.hw, obs.hh, obs.angle, n);
+        incEdge = findBestEdge(item.x, item.y, item.hw, item.hh, item.angle, { x: -n.x, y: -n.y });
+      }
+
+      const rx = refEdge.p2.x - refEdge.p1.x;
+      const ry = refEdge.p2.y - refEdge.p1.y;
+      const rLen = Math.hypot(rx, ry) || 1;
+      const tx = rx / rLen, ty = ry / rLen;
+
+      let cp = clipSegment(incEdge.p1, incEdge.p2, { x: tx, y: ty }, dot({ x: tx, y: ty }, refEdge.p1));
+      if (cp.length < 2) cp = [incEdge.p1, incEdge.p2];
+      cp = clipSegment(cp[0], cp[1], { x: -tx, y: -ty }, dot({ x: -tx, y: -ty }, refEdge.p2));
+
+      const refOff = dot(refEdge.n, refEdge.p1);
+      const contacts = [];
+      for (const p of cp) {
+        if (dot(refEdge.n, p) - refOff <= 0.15) contacts.push(p);
+      }
+      if (contacts.length === 0) {
+        let deepest = cA[0], minD = dot(cA[0], n);
+        for (let i = 1; i < 4; i++) {
+          const d = dot(cA[i], n);
+          if (d < minD) { minD = d; deepest = cA[i]; }
+        }
+        contacts.push(deepest);
+      }
+
+      return { n, depth: minOverlap, contacts, obs };
+    }
+
+    function buildObstacles() {
+      const g = getGeom();
+      const t = WALL_T;
+      const d9Rad = servoAngleToWorldRad(d9AngleDeg, ANG.invertD9);
+      const d10Rad = servoAngleToWorldRad(d10AngleDeg, ANG.invertD10);
+
+      const d9C = getBaffleCenter(g.d9PivotX, g.d9PivotY, g.d9LocalCx, d9Rad);
+      const d10C = getBaffleCenter(g.d10PivotX, g.d10PivotY, g.d10LocalCx, d10Rad);
+
+      const obs = [
+        { id: "leftWall",  x: -t/2, y: g.totalH/2, hw: t/2, hh: g.totalH/2, angle: 0, omega: 0, pivotX: -t/2, pivotY: g.totalH/2 },
+        { id: "rightWall", x: g.baseLen + t/2, y: g.totalH/2, hw: t/2, hh: g.totalH/2, angle: 0, omega: 0, pivotX: g.baseLen + t/2, pivotY: g.totalH/2 },
+        { id: "floor",     x: g.baseLen/2, y: -t/2, hw: g.baseLen/2 + t, hh: t/2, angle: 0, omega: 0, pivotX: g.baseLen/2, pivotY: -t/2 },
+        { id: "leftDiv",   x: g.leftDivX, y: DIM.leftDivH/2, hw: t/2, hh: DIM.leftDivH/2, angle: 0, omega: 0, pivotX: g.leftDivX, pivotY: DIM.leftDivH/2 },
+        { id: "rightDiv",  x: g.rightDivX, y: DIM.rightDivH/2, hw: t/2, hh: DIM.rightDivH/2, angle: 0, omega: 0, pivotX: g.rightDivX, pivotY: DIM.rightDivH/2 },
+        { id: "d9",        x: d9C.x, y: d9C.y, hw: DIM.d9Len/2, hh: BAFFLE_HH, angle: d9Rad, omega: d9Omega, pivotX: g.d9PivotX, pivotY: g.d9PivotY },
+        { id: "d10",       x: d10C.x, y: d10C.y, hw: DIM.d10Len/2, hh: BAFFLE_HH, angle: d10Rad, omega: d10Omega, pivotX: g.d10PivotX, pivotY: g.d10PivotY }
+      ];
+
+      if (chuteRailsEnabled) {
+        obs.push(
+          { id: "chuteRailL", x: g.chuteBotLeft - 0.2, y: g.totalH + DIM.chuteH / 2, hw: 0.2, hh: DIM.chuteH / 2, angle: 0, omega: 0, pivotX: g.chuteBotLeft - 0.2, pivotY: g.totalH + DIM.chuteH / 2 },
+          { id: "chuteRailR", x: g.chuteBotRight + 0.2, y: g.totalH + DIM.chuteH / 2, hw: 0.2, hh: DIM.chuteH / 2, angle: 0, omega: 0, pivotX: g.chuteBotRight + 0.2, pivotY: g.totalH + DIM.chuteH / 2 }
+        );
+      }
+      return obs;
+    }
+
+    function stepPhysics(realDt) {
+      if (jammedPaused) return;
+
+      const dt = Math.min(realDt, 0.05);
+      const totalSimDt = dt * speedMult;
+      const substeps = Math.max(8, Math.ceil(totalSimDt / (1 / 240)));
+      const subDt = totalSimDt / substeps;
+
+      const g = getGeom();
+
+      for (let s = 0; s < substeps; s++) {
+        // 1. Update servo angles smoothly
+        const maxStep = DIM.servoSpeedDeg * subDt;
+        const oldD9Rad = servoAngleToWorldRad(d9AngleDeg, ANG.invertD9);
+        const oldD10Rad = servoAngleToWorldRad(d10AngleDeg, ANG.invertD10);
+
+        const diff9 = d9TargetDeg - d9AngleDeg;
+        if (Math.abs(diff9) <= maxStep) d9AngleDeg = d9TargetDeg;
+        else d9AngleDeg += Math.sign(diff9) * maxStep;
+
+        const diff10 = d10TargetDeg - d10AngleDeg;
+        if (Math.abs(diff10) <= maxStep) d10AngleDeg = d10TargetDeg;
+        else d10AngleDeg += Math.sign(diff10) * maxStep;
+
+        const newD9Rad = servoAngleToWorldRad(d9AngleDeg, ANG.invertD9);
+        const newD10Rad = servoAngleToWorldRad(d10AngleDeg, ANG.invertD10);
+        d9Omega = (newD9Rad - oldD9Rad) / (subDt || 1e-4);
+        d10Omega = (newD10Rad - oldD10Rad) / (subDt || 1e-4);
+
+        if (!activeItem || activeItem.settled || activeItem.jammed) continue;
+        const item = activeItem;
+
+        // STAGE 1: Open sloped sensing ramp
+        if (item.phase === "RAMP") {
+          const slopeRad = DIM.chuteSlopeDeg * Math.PI / 180;
+          const drive = Math.sin(slopeRad) - item.friction * 0.7 * Math.cos(slopeRad);
+
+          if (drive <= 0.01) {
+            item.jammed = true;
+            item.jamReason = "斜坡傾角不足或摩擦力過大，停在感測斜坡上";
+            item.jamHint = "請提高「斜坡傾角」或降低「摩擦係數 μ」。";
+            handleItemJammed(item);
+            break;
+          }
+
+          const aRamp = (DIM.gravityScale / 180) * drive;
+          item.rampV += aRamp * subDt;
+          item.rampT += item.rampV * subDt;
+
+          const startY = g.totalH + DIM.chuteH * 0.78;
+          const worldHalfH = Math.abs(Math.sin(item.angle)) * item.hw + Math.abs(Math.cos(item.angle)) * item.hh;
+          const exitY = g.totalH + worldHalfH;
+
+          const tClamped = Math.min(1, item.rampT);
+          item.y = startY + (exitY - startY) * tClamped;
+          item.rampScale = 0.72 + 0.28 * tClamped;
+
+          if (!upstreamTriggered && item.rampT >= 0.42) {
+            upstreamTriggered = true;
+            if (item.type === "foil") indLow = true;
+            if (item.type === "can") capLow = true;
+            updatePinUI();
+          }
+
+          if (!downstreamTriggered && item.rampT >= 0.82) {
+            downstreamTriggered = true;
+            irLow = true;
+            setFsm("DETECT");
+            const detected = indLow ? "foil" : (capLow ? "can" : "bottle");
+            setOledMode(detected);
+            logSerial(`IR=LOW | IND=${indLow?"LOW":"HIGH"} | CAP=${capLow?"LOW":"HIGH"} -> 判定: ${typeLabel(detected)}`, "info");
+
+            if (detected === "bottle") {
+              d9TargetDeg = ANG.D9_LEFT_DOWN;
+              d10TargetDeg = ANG.D10_CENTER;
+            } else if (detected === "foil") {
+              d9TargetDeg = ANG.D9_RIGHT_DOWN;
+              d10TargetDeg = ANG.D10_LEFT_DOWN;
+            } else {
+              d9TargetDeg = ANG.D9_RIGHT_DOWN;
+              d10TargetDeg = ANG.D10_RIGHT_DOWN;
+            }
+            setFsm("SORTING");
+            updatePinUI();
+          }
+
+          if (item.rampT >= 1.0) {
+            item.phase = "DROP";
+            item.y = exitY;
+            item.rampScale = 1.0;
+            item.vx = 0;
+            item.vy = -Math.max(10, item.rampV * 35);
+            item.omega = (Math.random() - 0.5) * 0.45;
+            item.elapsed = 0;
+            item.lowSpeedTime = 0;
+          }
+          continue;
+        }
+
+        // STAGE 2: Full 2D rigid-body OBB physics
+        item.elapsed += subDt;
+        item.vy -= DIM.gravityScale * subDt;
+        item.x += item.vx * subDt;
+        item.y += item.vy * subDt;
+        item.angle += item.omega * subDt;
+
+        const obstacles = buildObstacles();
+        const manifolds = [];
+        item.contacts = [];
+        const contactIds = new Set();
+
+        for (const obs of obstacles) {
+          const m = collideOBB(item, obs);
+          if (m) {
+            manifolds.push(m);
+            contactIds.add(obs.id);
+            for (const c of m.contacts) item.contacts.push({ x: c.x, y: c.y, obsId: obs.id });
+          }
+        }
+
+        // Sequential impulse solver (4 iterations) with exact motor pivot lever arm
+        for (let iter = 0; iter < 4; iter++) {
+          for (const m of manifolds) {
+            const n = m.n;
+            const obs = m.obs;
+            const invMass = 1 / item.mass;
+            const invI = 1 / item.inertia;
+            const count = m.contacts.length || 1;
+
+            for (const p of m.contacts) {
+              const rAx = p.x - item.x, rAy = p.y - item.y;
+              const rBx = p.x - obs.pivotX, rBy = p.y - obs.pivotY;
+
+              const vAx = item.vx - item.omega * rAy;
+              const vAy = item.vy + item.omega * rAx;
+              const vBx = -obs.omega * rBy;
+              const vBy = obs.omega * rBx;
+
+              const rvx = vAx - vBx, rvy = vAy - vBy;
+              const velAlongNormal = rvx * n.x + rvy * n.y;
+              if (velAlongNormal > 0) continue;
+
+              const rACrossN = rAx * n.y - rAy * n.x;
+              const denom = invMass + (rACrossN * rACrossN) * invI;
+              const e = Math.abs(velAlongNormal) < 18 ? 0 : item.restitution;
+              let j = -(1 + e) * velAlongNormal / (denom * count);
+              if (j < 0) j = 0;
+
+              const ix = j * n.x, iy = j * n.y;
+              item.vx += ix * invMass;
+              item.vy += iy * invMass;
+              item.omega += (rAx * iy - rAy * ix) * invI;
+
+              // Coulomb friction tangent
+              const rvx2 = (item.vx - item.omega * rAy) - vBx;
+              const rvy2 = (item.vy + item.omega * rAx) - vBy;
+              let tx = rvx2 - (rvx2 * n.x + rvy2 * n.y) * n.x;
+              let ty = rvy2 - (rvx2 * n.x + rvy2 * n.y) * n.y;
+              const tLen = Math.hypot(tx, ty);
+              if (tLen > 1e-4) {
+                tx /= tLen; ty /= tLen;
+                const rACrossT = rAx * ty - rAy * tx;
+                const tDenom = invMass + (rACrossT * rACrossT) * invI;
+                let jt = -(rvx2 * tx + rvy2 * ty) / (tDenom * count);
+                const maxF = j * item.friction;
+                jt = Math.max(-maxF, Math.min(maxF, jt));
+                item.vx += jt * tx * invMass;
+                item.vy += jt * ty * invMass;
+                item.omega += (rAx * (jt * ty) - rAy * (jt * tx)) * invI;
+              }
+            }
+          }
+        }
+
+        // Baumgarte positional correction
+        for (const m of manifolds) {
+          const slop = 0.03;
+          const percent = 0.65;
+          const corr = Math.max(m.depth - slop, 0) * percent;
+          item.x += m.n.x * corr;
+          item.y += m.n.y * corr;
+        }
+
+        item.vx *= 0.999;
+        item.vy *= 0.999;
+        item.omega *= 0.994;
+        const speed = Math.hypot(item.vx, item.vy);
+        if (speed > 260) { item.vx *= 260 / speed; item.vy *= 260 / speed; }
+        item.omega = Math.max(-16, Math.min(16, item.omega));
+
+        const inLowerZone = item.y < Math.max(8, Math.max(item.hw, item.hh) + 3.0);
+        if (speed < 7.5 && Math.abs(item.omega) < 0.75) {
+          item.lowSpeedTime += subDt;
+        } else {
+          item.lowSpeedTime = Math.max(0, item.lowSpeedTime - subDt * 0.6);
+        }
+
+        if (inLowerZone && (item.lowSpeedTime > 0.35 || (item.y <= Math.max(item.hw, item.hh) + 1.5 && Math.abs(item.vy) < 12))) {
+          item.settled = true;
+          const bin = item.x < g.leftDivX ? "bottle" : (item.x < g.rightDivX ? "foil" : "can");
+          item.settledBin = bin;
+          handleItemSettled(item, bin);
+          break;
+        }
+
+        const aboveFloor = item.y > Math.min(DIM.leftDivH, DIM.rightDivH) * 0.45 || item.y > Math.max(item.hw, item.hh) + 1.5;
+        if (!item.settled && aboveFloor && (item.lowSpeedTime >= 0.75 || item.elapsed >= 4.5)) {
+          item.jammed = true;
+          classifyJam(item, g, contactIds);
+          handleItemJammed(item);
+          break;
+        }
+      }
+
+      if (resetHoldTimer > 0) {
+        resetHoldTimer -= realDt;
+        if (resetHoldTimer <= 0) finishCycleAndReset();
+      }
+      if (jamHoldTimer > 0 && !jammedPaused) {
+        jamHoldTimer -= realDt;
+        if (jamHoldTimer <= 0) finishCycleAndReset();
+      }
+    }
+
+    function classifyJam(item, g, contactIds) {
+      if (Math.abs(item.y - g.d9PivotY) < 7.5) {
+        if (Math.abs(d9TargetDeg - ANG.D9_CENTER) < 15) {
+          item.jamReason = "擋板 D9 角度不足";
+          item.jamHint = "請加大 D9 左傾/右傾角度或檢查方向反轉設定。";
+        } else if (contactIds.has("d9") && (contactIds.has("leftWall") || contactIds.has("leftDiv") || contactIds.has("rightWall"))) {
+          item.jamReason = "D9 與壁面/隔板夾卡";
+          item.jamHint = "建議調整 D9 轉軸位置、距左牆距離、縮短長度或調整 #3/#1 高度。";
+        } else {
+          item.jamReason = "停滯在 D9 擋板上方";
+          item.jamHint = "可微調摩擦係數、投入偏移量或 D9 傾斜角度。";
+        }
+      } else if (Math.abs(item.y - g.d10PivotY) < 7.5) {
+        if (Math.abs(d10TargetDeg - ANG.D10_CENTER) < 15) {
+          item.jamReason = "擋板 D10 角度不足";
+          item.jamHint = "請加大 D10 左傾/右傾角度。";
+        } else if (contactIds.has("d10") && contactIds.has("leftDiv")) {
+          item.jamReason = "D10 與左分隔板夾卡";
+          item.jamHint = "建議將 D10 轉軸右移、縮短 D10 或調大 #2 高度距離。";
+        } else {
+          item.jamReason = "停滯在 D10 擋板附近";
+          item.jamHint = "建議微調 D10 位置、轉軸偏移、長度或 #2 高度距離。";
+        }
+      } else if ((Math.abs(item.x - g.leftDivX) < 3 && Math.abs(item.y - DIM.leftDivH) < 7) ||
+                 (Math.abs(item.x - g.rightDivX) < 3 && Math.abs(item.y - DIM.rightDivH) < 7)) {
+        item.jamReason = "跨卡在分隔板頂端";
+        item.jamHint = "建議微調擋板高度距離或傾斜角度。";
+      } else {
+        item.jamReason = "通道空間過窄導致橫卡";
+        item.jamHint = "建議增加底長/槽寬或調整投入姿態。";
+      }
+    }
+
+    function typeLabel(t) {
+      return t === "bottle" ? "寶特瓶" : (t === "foil" ? "鋁箔包" : "鐵鋁罐");
+    }
+
+    function handleItemSettled(item, bin) {
+      const ok = (bin === item.type);
+      if (ok) {
+        stats[bin]++;
+        logSerial(`分類成功：${typeLabel(item.type)} 落入 [${typeLabel(bin)}槽] (x=${item.x.toFixed(1)}cm)`, "ok");
+      } else {
+        stats.error++;
+        logSerial(`分類錯誤：${typeLabel(item.type)} 誤入 [${typeLabel(bin)}槽]`, "err");
+      }
+      addHistory(item.type, ok, ok ? typeLabel(bin) : `誤入${typeLabel(bin)}`);
+      settledGhosts.push({ type: item.type, x: item.x, y: item.y, angle: item.angle, hw: item.hw, hh: item.hh });
+      if (settledGhosts.length > 9) settledGhosts.shift();
+      setOledMode("done");
+      setFsm("DONE");
+      updateStatsUI();
+      resetHoldTimer = Math.max(0.35, 0.9 / speedMult);
+    }
+
+    function handleItemJammed(item) {
+      stats.error++;
+      stats.jam++;
+      updateStatsUI();
+      addHistory(item.type, false, "✗ 卡住");
+      logSerial(`⚠ 卡件！${typeLabel(item.type)} 卡在 (${item.x.toFixed(1)}, ${item.y.toFixed(1)} cm) - ${item.jamReason}`, "err");
+
+      let found = false;
+      for (const h of jamHotspots) {
+        if (Math.hypot(h.x - item.x, h.y - item.y) < 3.0) { h.count++; found = true; break; }
+      }
+      if (!found) jamHotspots.push({ x: item.x, y: item.y, count: 1 });
+
+      const banner = document.getElementById("jamBanner");
+      document.getElementById("jamBannerTitle").textContent = `⚠ 卡住！${item.jamReason} (${item.x.toFixed(1)}, ${item.y.toFixed(1)} cm)`;
+      document.getElementById("jamBannerDetail").textContent = item.jamHint;
+      banner.classList.add("show");
+
+      if (pauseOnJam) {
+        jammedPaused = true;
+        document.getElementById("btnResumeJam").style.display = "inline-flex";
+      } else {
+        document.getElementById("btnResumeJam").style.display = "none";
+        jamHoldTimer = Math.max(0.6, 1.15 / speedMult);
+      }
+    }
+
+    function finishCycleAndReset() {
+      if (rebootTimerId) { clearTimeout(rebootTimerId); rebootTimerId = null; }
+      activeItem = null;
+      resetHoldTimer = 0;
+      jamHoldTimer = 0;
+      irLow = capLow = indLow = false;
+      upstreamTriggered = downstreamTriggered = false;
+      d9TargetDeg = ANG.D9_CENTER;
+      d10TargetDeg = ANG.D10_CENTER;
+      setFsm("STANDBY");
+      setOledMode("standby");
+      updatePinUI();
+      setDropButtonsDisabled(false);
+      document.getElementById("jamBanner").classList.remove("show");
+      document.getElementById("btnResumeJam").style.display = "none";
+      jammedPaused = false;
+
+      if (batchQueue.length > 0) {
+        const nextType = batchQueue.shift();
+        setTimeout(() => spawnItem(nextType), 120);
+      }
+    }
+
+    function spawnItem(type) {
+      if (activeItem) return;
+      if (rebootTimerId) { clearTimeout(rebootTimerId); rebootTimerId = null; }
+      const g = getGeom();
+      let L = DIM.bottleL, W = DIM.bottleW;
+      if (type === "foil") { L = DIM.foilL; W = DIM.foilW; }
+      else if (type === "can") { L = DIM.canL; W = DIM.canW; }
+
+      let angle = 0;
+      if (dropPose === "upright") angle = (Math.random() - 0.5) * 0.1;
+      else if (dropPose === "flat") angle = Math.PI / 2 + (Math.random() - 0.5) * 0.1;
+      else angle = (Math.random() - 0.5) * 0.6;
+
+      const hw = W / 2, hh = L / 2;
+      const worldHalfW = Math.abs(Math.cos(angle)) * hw + Math.abs(Math.sin(angle)) * hh;
+      const jitter = (Math.random() * 2 - 1) * DIM.dropJitter;
+      const minX = Math.max(0.6 + worldHalfW, g.chuteBotLeft + 0.6 + worldHalfW);
+      const maxX = Math.min(g.baseLen - 0.6 - worldHalfW, g.chuteBotRight - 0.6 - worldHalfW);
+      const targetX = g.chuteCx + DIM.dropOffset + jitter;
+      const x = minX <= maxX ? Math.max(minX, Math.min(maxX, targetX)) : g.chuteCx;
+
+      activeItem = {
+        type,
+        phase: "RAMP",
+        rampT: 0,
+        rampV: 0,
+        rampScale: 0.72,
+        x,
+        y: g.totalH + DIM.chuteH * 0.78,
+        vx: 0, vy: 0,
+        angle, omega: 0,
+        hw, hh,
+        mass: type === "can" ? 1.4 : (type === "foil" ? 1.0 : 0.9),
+        inertia: 18,
+        restitution: DIM.restitution,
+        friction: DIM.friction,
+        contacts: [],
+        lowSpeedTime: 0,
+        elapsed: 0,
+        jammed: false, jamReason: "", jamHint: "",
+        settled: false, settledBin: null
+      };
+      activeItem.inertia = activeItem.mass * (W * W + L * L) / 12;
+
+      upstreamTriggered = downstreamTriggered = false;
+      irLow = capLow = indLow = false;
+      document.getElementById("jamBanner").classList.remove("show");
+      setDropButtonsDisabled(true);
+      logSerial(`放置於感測斜坡：${typeLabel(type)} (${L}×${W}cm) @ x=${activeItem.x.toFixed(1)}cm`, "info");
+    }
+
+    // =========================================================================
+    // 5. OLED RENDERER
+    // =========================================================================
+    function renderOledBitmap(mode) {
+      const chk = document.getElementById("chkLsb");
+      const lsb = chk ? chk.checked : false;
+      offOledCtx.fillStyle = "#000";
+      offOledCtx.fillRect(0, 0, 128, 64);
+
+      const drawRows = (startRow, rows, color) => {
+        offOledCtx.fillStyle = color;
+        for (let r = 0; r < rows.length; r++) {
+          const hex = rows[r];
+          for (let b = 0; b < 16; b++) {
+            const val = parseInt(hex.substr(b * 2, 2), 16);
+            for (let bit = 0; bit < 8; bit++) {
+              const on = lsb ? ((val >> bit) & 1) : ((val >> (7 - bit)) & 1);
+              if (on) offOledCtx.fillRect(b * 8 + bit, startRow + r, 1, 1);
+            }
+          }
+        }
+      };
+
+      const cyan = "#38bdf8";
+      const yellow = "#facc15";
+      if (mode === "init") drawRows(BMP_DATA.init.startRow, BMP_DATA.init.rows, cyan);
+      else if (mode === "standby") drawRows(BMP_DATA.standby.startRow, BMP_DATA.standby.rows, cyan);
+      else if (mode === "done") drawRows(BMP_DATA.done.startRow, BMP_DATA.done.rows, cyan);
+      else {
+        drawRows(BMP_DATA.commonHdrStartRow, BMP_DATA.commonHdr, yellow);
+        if (mode === "bottle") drawRows(BMP_DATA.bottleBodyStartRow, BMP_DATA.bottleBody, cyan);
+        else if (mode === "foil") drawRows(BMP_DATA.foilBodyStartRow, BMP_DATA.foilBody, cyan);
+        else if (mode === "can") drawRows(BMP_DATA.canBodyStartRow, BMP_DATA.canBody, cyan);
+        drawRows(BMP_DATA.commonFtrStartRow, BMP_DATA.commonFtr, cyan);
+      }
+
+      oledCtx.imageSmoothingEnabled = false;
+      oledCtx.drawImage(offOled, 0, 0);
+      document.getElementById("oledStateLabel").textContent = mode.toUpperCase();
+    }
+
+    function setOledMode(mode) {
+      currentOledMode = mode;
+      renderOledBitmap(mode);
+    }
+
+    // =========================================================================
+    // 6. CABINET CANVAS RENDERER (Real Photo Match + Fig 2 Bin Cards + Pivot)
+    // =========================================================================
+    function renderCabinet() {
+      const ctx = cabCtx;
+      const W = cabCanvas.width, H = cabCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const g = getGeom();
+      const totalVisualH = g.totalH + DIM.chuteH + 3.0;
+      const marginX = 95, marginTop = 44, marginBot = 52;
+      const fitX = (W - marginX * 2) / Math.max(g.baseLen, 10);
+      const fitY = (H - marginTop - marginBot) / Math.max(totalVisualH, 10);
+      const pxPerCm = Math.min(fitX, fitY) * scaleMult;
+
+      const originX = (W - g.baseLen * pxPerCm) / 2 - 18;
+      const originY = H - marginBot;
+
+      const toX = x => originX + x * pxPerCm;
+      const toY = y => originY - y * pxPerCm;
+
+      // Subtle background grid
+      ctx.save();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 28) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 0; gy < H; gy += 28) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+      ctx.restore();
+
+      // TOP SLOPED KRAFT-CARDBOARD SENSING PLATFORM ("感測區")
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, toY(g.totalH + DIM.chuteH), 0, toY(g.totalH));
+      grad.addColorStop(0, "#cfa87e");
+      grad.addColorStop(1, "#e8d4b8");
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = "#8c6239";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(toX(g.chuteTopLeft), toY(g.totalH + DIM.chuteH));
+      ctx.lineTo(toX(g.chuteTopRight), toY(g.totalH + DIM.chuteH));
+      ctx.lineTo(toX(g.chuteBotRight), toY(g.totalH));
+      ctx.lineTo(toX(g.chuteBotLeft), toY(g.totalH));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "rgba(140, 98, 57, 0.55)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(toX(g.chuteBotLeft) + 2, toY(g.totalH) - 1.5);
+      ctx.lineTo(toX(g.chuteBotRight) - 2, toY(g.totalH) - 1.5);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const boxW = Math.min(g.effTopW, g.effBotW) * 0.56 * pxPerCm;
+      const boxH = DIM.chuteH * 0.62 * pxPerCm;
+      const boxCx = toX(g.chuteCx);
+      const boxCy = toY(g.totalH + DIM.chuteH * 0.50);
+      ctx.strokeStyle = "rgba(92, 64, 36, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(boxCx - boxW / 2, boxCy - boxH / 2, boxW, boxH);
+      ctx.fillStyle = "rgba(75, 50, 26, 0.72)";
+      ctx.font = `bold ${Math.max(10, Math.round(pxPerCm * 1.9))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("感測區", boxCx, boxCy + 2);
+      ctx.font = `bold ${Math.max(9, Math.round(pxPerCm * 1.5))}px sans-serif`;
+      ctx.fillText("↓", boxCx, boxCy + boxH * 0.34);
+
+      if (chuteRailsEnabled) {
+        ctx.fillStyle = "#8c6239";
+        ctx.fillRect(toX(g.chuteBotLeft) - 3, toY(g.totalH + DIM.chuteH), 3.5, DIM.chuteH * pxPerCm);
+        ctx.fillRect(toX(g.chuteBotRight) - 0.5, toY(g.totalH + DIM.chuteH), 3.5, DIM.chuteH * pxPerCm);
+      }
+      ctx.restore();
+
+      // Subtle 3D side depth
+      const depthPx = Math.min(26, DIM.baseDepth * pxPerCm * 0.32);
+      ctx.save();
+      ctx.fillStyle = "rgba(180, 148, 110, 0.18)";
+      ctx.beginPath();
+      ctx.moveTo(toX(g.baseLen), toY(0));
+      ctx.lineTo(toX(g.baseLen) + depthPx, toY(0) - depthPx * 0.55);
+      ctx.lineTo(toX(g.baseLen) + depthPx, toY(g.totalH) - depthPx * 0.55);
+      ctx.lineTo(toX(g.baseLen), toY(g.totalH));
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+      ctx.stroke();
+
+      // Kraft backplate
+      ctx.fillStyle = "#f3e5d0";
+      ctx.fillRect(toX(0), toY(g.totalH), g.baseLen * pxPerCm, g.totalH * pxPerCm);
+
+      // Bin tints
+      ctx.fillStyle = "rgba(37, 99, 235, 0.08)";
+      ctx.fillRect(toX(0), toY(DIM.leftDivH), g.leftBinW * pxPerCm, DIM.leftDivH * pxPerCm);
+      ctx.fillStyle = "rgba(13, 148, 136, 0.09)";
+      ctx.fillRect(toX(g.leftDivX), toY(Math.min(DIM.leftDivH, DIM.rightDivH)), g.midBinW * pxPerCm, Math.min(DIM.leftDivH, DIM.rightDivH) * pxPerCm);
+      ctx.fillStyle = "rgba(234, 88, 12, 0.09)";
+      ctx.fillRect(toX(g.rightDivX), toY(DIM.rightDivH), g.rightBinW * pxPerCm, DIM.rightDivH * pxPerCm);
+      ctx.restore();
+
+      // Settled ghosts
+      for (const gh of settledGhosts) {
+        ctx.save();
+        ctx.globalAlpha = 0.25;
+        drawItemShape(ctx, toX(gh.x), toY(gh.y), gh.hw * pxPerCm, gh.hh * pxPerCm, -gh.angle, gh.type);
+        ctx.restore();
+      }
+
+      // Fig 2 style dark rounded bin count cards inside each bin
+      const drawBinCard = (xStart, widthCm, label, count, color) => {
+        const availW = widthCm * pxPerCm;
+        const cardW = Math.min(availW * 0.84, 78);
+        const cardH = Math.min(Math.max(46, Math.min(DIM.leftDivH, DIM.rightDivH) * pxPerCm * 0.42), 60);
+        const cx = toX(xStart + widthCm / 2);
+        const cy = toY(Math.min(DIM.rightDivH, 14) * 0.48);
+        ctx.save();
+        ctx.fillStyle = "rgba(30, 41, 59, 0.86)";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        roundRect(ctx, cx - cardW / 2, cy - cardH / 2, cardW, cardH, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = `bold ${Math.max(10, Math.min(12.5, Math.round(cardW * 0.18)))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(label, cx, cy - cardH * 0.10);
+
+        const pillW = Math.min(cardW * 0.56, 38);
+        const pillH = Math.max(15, cardH * 0.30);
+        ctx.fillStyle = color;
+        roundRect(ctx, cx - pillW / 2, cy + cardH * 0.08, pillW, pillH, pillH / 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `bold ${Math.max(10, Math.round(pillH * 0.65))}px monospace`;
+        ctx.fillText(String(count), cx, cy + cardH * 0.08 + pillH * 0.72);
+        ctx.restore();
+      };
+      drawBinCard(0, g.leftBinW, "寶特瓶", stats.bottle, "#2563eb");
+      drawBinCard(g.leftDivX, g.midBinW, "鋁箔包", stats.foil, "#0d9488");
+      drawBinCard(g.rightDivX, g.rightBinW, "鐵罐", stats.can, "#ea580c");
+
+      // Cabinet walls & dividers
+      const wallPx = Math.max(3, WALL_T * pxPerCm);
+      ctx.fillStyle = "#8c6239";
+      ctx.fillRect(toX(0) - wallPx, toY(g.totalH), wallPx, g.totalH * pxPerCm + wallPx);
+      ctx.fillRect(toX(g.baseLen), toY(g.totalH), wallPx, g.totalH * pxPerCm + wallPx);
+      ctx.fillRect(toX(0) - wallPx, toY(0), g.baseLen * pxPerCm + wallPx * 2, wallPx);
+      ctx.fillRect(toX(g.leftDivX) - wallPx / 2, toY(DIM.leftDivH), wallPx, DIM.leftDivH * pxPerCm);
+      ctx.fillRect(toX(g.rightDivX) - wallPx / 2, toY(DIM.rightDivH), wallPx, DIM.rightDivH * pxPerCm);
+
+      // Yellow cylindrical proximity sensor
+      const senX = toX(2.2);
+      const senY = toY(g.totalH - 1.0);
+      ctx.save();
+      ctx.fillStyle = "#eab308";
+      ctx.strokeStyle = "#a16207";
+      ctx.lineWidth = 1;
+      roundRect(ctx, senX - 10, senY - 6, 28, 12, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = (capLow || indLow) ? "#ef4444" : "#1e293b";
+      ctx.beginPath(); ctx.arc(senX + 14, senY, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Blue PCB OLED badge
+      const pcbX = toX(g.baseLen - 4.8);
+      const pcbY = toY(g.totalH - 0.5);
+      ctx.save();
+      ctx.fillStyle = "#1d4ed8";
+      roundRect(ctx, pcbX, pcbY - 8, 30, 18, 3);
+      ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(pcbX + 3, pcbY - 4, 24, 11);
+      ctx.fillStyle = irLow ? "#ef4444" : "#38bdf8";
+      ctx.fillRect(pcbX + 5, pcbY - 2, 20, 7);
+      ctx.restore();
+
+      // Draw Servos D9 (Blue) & D10 (Purple) using exact motor shaft pivot + asymmetric arms
+      drawServoBaffle(ctx, toX(g.d9PivotX), toY(g.d9PivotY), g.d9LeftArm * pxPerCm, g.d9RightArm * pxPerCm, d9AngleDeg, ANG.invertD9, "S9", "#2563eb");
+      drawServoBaffle(ctx, toX(g.d10PivotX), toY(g.d10PivotY), g.d10LeftArm * pxPerCm, g.d10RightArm * pxPerCm, d10AngleDeg, ANG.invertD10, "S10", "#7c3aed");
+
+      // Persistent Jam Hotspot Markers
+      for (const h of jamHotspots) {
+        const hx = toX(h.x), hy = toY(h.y);
+        ctx.save();
+        ctx.strokeStyle = "rgba(220, 38, 38, 0.72)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(hx - 7, hy - 7); ctx.lineTo(hx + 7, hy + 7);
+        ctx.moveTo(hx + 7, hy - 7); ctx.lineTo(hx - 7, hy + 7);
+        ctx.stroke();
+        if (h.count > 1) {
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath(); ctx.arc(hx + 9, hy - 9, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(h.count, hx + 9, hy - 6);
+        }
+        ctx.restore();
+      }
+
+      // Draw Active Item
+      if (activeItem) {
+        const sc = activeItem.phase === "RAMP" ? activeItem.rampScale : 1.0;
+        const ix = toX(activeItem.x), iy = toY(activeItem.y);
+        drawItemShape(ctx, ix, iy, activeItem.hw * pxPerCm * sc, activeItem.hh * pxPerCm * sc, -activeItem.angle, activeItem.type);
+
+        if (activeItem.jammed) {
+          const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.014);
+          ctx.save();
+          ctx.translate(ix, iy);
+          ctx.rotate(-activeItem.angle);
+          ctx.strokeStyle = `rgba(220, 38, 38, ${0.45 + 0.55 * pulse})`;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(-activeItem.hw * pxPerCm * sc - 3, -activeItem.hh * pxPerCm * sc - 3, activeItem.hw * 2 * pxPerCm * sc + 6, activeItem.hh * 2 * pxPerCm * sc + 6);
+          ctx.restore();
+
+          for (const cp of activeItem.contacts) {
+            ctx.fillStyle = `rgba(220, 38, 38, ${0.65 + 0.35 * pulse})`;
+            ctx.beginPath();
+            ctx.arc(toX(cp.x), toY(cp.y), 4.5 + pulse * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const txt = `⚠ 卡住！${activeItem.jamReason}`;
+          ctx.font = "bold 11.5px sans-serif";
+          const tw = ctx.measureText(txt).width;
+          ctx.fillStyle = "#dc2626";
+          roundRect(ctx, ix - tw/2 - 8, iy - activeItem.hh * pxPerCm * sc - 34, tw + 16, 22, 6);
+          ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(txt, ix, iy - activeItem.hh * pxPerCm * sc - 19);
+        }
+      }
+
+      // CAD Dimension Lines
+      if (showCad) drawCadDimensions(ctx, toX, toY, g);
+
+      // OLED MIRROR
+      const moW = 96, moH = 48;
+      const moX = W - moW - 14, moY = 14;
+      ctx.fillStyle = "#0f172a";
+      roundRect(ctx, moX - 5, moY - 5, moW + 10, moH + 18, 7);
+      ctx.fill();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(offOled, moX, moY, moW, moH);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "9px monospace"; ctx.textAlign = "center";
+      ctx.fillText("OLED MIRROR", moX + moW / 2, moY + moH + 10);
+    }
+
+    function drawServoBaffle(ctx, pivX, pivY, leftArmPx, rightArmPx, angleDeg, invert, label, color) {
+      const worldRad = servoAngleToWorldRad(angleDeg, invert);
+      const canvasRad = -worldRad;
+
+      // Motor body silhouette behind shaft
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.4)";
+      ctx.lineWidth = 1;
+      roundRect(ctx, pivX - 8, pivY - 7, 16, 14, 3);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // Asymmetric baffle blade anchored at motor shaft pivot
+      ctx.save();
+      ctx.translate(pivX, pivY);
+      ctx.rotate(canvasRad);
+      ctx.fillStyle = color;
+      roundRect(ctx, -leftArmPx, -3.5, leftArmPx + rightArmPx, 7, 3.5);
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+
+      // Motor shaft & crosshair indicator
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(pivX, pivY, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pivX - 3, pivY); ctx.lineTo(pivX + 3, pivY);
+      ctx.moveTo(pivX, pivY - 3); ctx.lineTo(pivX, pivY + 3);
+      ctx.stroke();
+
+      const eff = invert ? (180 - angleDeg) : angleDeg;
+      let sym = "—";
+      if (eff > 95) sym = "↙";
+      else if (eff < 85) sym = "↘";
+
+      const txt = `${label}: ${Math.round(angleDeg)}° ${sym}`;
+      ctx.font = "bold 10.5px monospace";
+      const tw = ctx.measureText(txt).width;
+      const py = pivY + (label === "S9" ? -20 : 15);
+      ctx.fillStyle = color;
+      roundRect(ctx, pivX - tw / 2 - 5, py - 9, tw + 10, 16, 4);
+      ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+      ctx.fillText(txt, pivX, py + 3);
+    }
+
+    function drawItemShape(ctx, cx, cy, hwPx, hhPx, canvasRad, type) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(canvasRad);
+
+      if (type === "bottle") {
+        ctx.fillStyle = "rgba(14, 165, 233, 0.85)";
+        ctx.strokeStyle = "#0369a1";
+        ctx.lineWidth = 1.4;
+        roundRect(ctx, -hwPx, -hhPx * 0.72, hwPx * 2, hhPx * 1.72, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(-hwPx * 0.36, -hhPx * 0.92, hwPx * 0.72, hhPx * 0.24);
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(-hwPx * 0.4, -hhPx, hwPx * 0.8, hhPx * 0.14);
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        ctx.fillRect(-hwPx + 1, -hhPx * 0.2, hwPx * 2 - 2, hhPx * 0.45);
+      } else if (type === "foil") {
+        ctx.fillStyle = "#ccfbf1";
+        ctx.strokeStyle = "#0f766e";
+        ctx.lineWidth = 1.4;
+        roundRect(ctx, -hwPx, -hhPx, hwPx * 2, hhPx * 2, 2.5);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#14b8a6";
+        ctx.fillRect(-hwPx, -hhPx * 0.35, hwPx * 2, hhPx * 0.7);
+      } else {
+        ctx.fillStyle = "#f97316";
+        ctx.strokeStyle = "#9a3412";
+        ctx.lineWidth = 1.3;
+        roundRect(ctx, -hwPx, -hhPx, hwPx * 2, hhPx * 2, 3);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(-hwPx, -hhPx, hwPx * 2, Math.max(3, hhPx * 0.22));
+        ctx.fillRect(-hwPx, hhPx - Math.max(3, hhPx * 0.22), hwPx * 2, Math.max(3, hhPx * 0.22));
+      }
+      ctx.restore();
+    }
+
+    function drawCadDimensions(ctx, toX, toY, g) {
+      ctx.save();
+      ctx.strokeStyle = "#2563eb";
+      ctx.fillStyle = "#1d4ed8";
+      ctx.lineWidth = 1;
+      ctx.font = "bold 10px monospace";
+
+      const dimLine = (x1, y1, x2, y2, text, offset = 0, dots = false) => {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        if (dots) {
+          ctx.fillStyle = "#2563eb";
+          ctx.beginPath(); ctx.arc(x1, y1, 2.4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x2, y2, 2.4, 0, Math.PI * 2); ctx.fill();
+        }
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        const tw = ctx.measureText(text).width;
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.fillRect(mx - tw/2 - 3, my - 6.5 + offset, tw + 6, 13);
+        ctx.fillStyle = "#1e40af"; ctx.textAlign = "center";
+        ctx.fillText(text, mx, my + 3.5 + offset);
+      };
+
+      // Total height (right)
+      const rx = toX(g.baseLen) + 34;
+      dimLine(rx, toY(0), rx, toY(g.totalH), `${DIM.totalH.toFixed(1)}cm`);
+
+      // Base length (bottom)
+      const by = toY(0) + 22;
+      dimLine(toX(0), by, toX(g.baseLen), by, `底長 ${DIM.baseLen.toFixed(1)}cm`);
+
+      // Dividers
+      dimLine(toX(g.leftDivX) - 18, toY(0), toX(g.leftDivX) - 18, toY(DIM.leftDivH), `${DIM.leftDivH.toFixed(1)}`);
+      dimLine(toX(g.rightDivX) + 18, toY(0), toX(g.rightDivX) + 18, toY(DIM.rightDivH), `${DIM.rightDivH.toFixed(1)}`);
+
+      // Gap between D9 and D10
+      const gx = toX(0) - 26;
+      dimLine(gx, toY(g.d10PivotY), gx, toY(g.d9PivotY), `間隔 ${g.actualGap.toFixed(1)}`);
+
+      // #3 D9 to Cabinet Top (with crisp endpoint dots matching photo!)
+      dimLine(toX(g.d9PivotX), toY(g.d9PivotY), toX(g.d9PivotX), toY(g.totalH), `#3:${g.actualTopGap.toFixed(1)}`, 0, true);
+
+      // #1 & #2 offsets
+      dimLine(toX(g.leftDivX) - 18, toY(DIM.leftDivH), toX(g.leftDivX) - 18, toY(g.d9PivotY), `#1:${g.actualGap1.toFixed(1)}`);
+      dimLine(toX(g.rightDivX) + 18, toY(DIM.rightDivH), toX(g.rightDivX) + 18, toY(g.d10PivotY), `#2:${g.actualGap2.toFixed(1)}`);
+
+      // Ramp & depth callouts
+      ctx.fillStyle = "#475569"; ctx.textAlign = "center";
+      ctx.fillText(`斜坡 ${DIM.chuteBotW.toFixed(1)}×${DIM.chuteH.toFixed(1)}cm (${DIM.chuteSlopeDeg}°)`, toX(g.chuteCx), toY(g.totalH + DIM.chuteH) - 8);
+      ctx.textAlign = "left";
+      ctx.fillText(`深 ${DIM.baseDepth.toFixed(1)}cm`, toX(g.baseLen) + 8, toY(g.totalH) - 10);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    }
+
+    // =========================================================================
+    // 7. CONFIG EXPORT / IMPORT & LOCAL PRESET
+    // =========================================================================
+    function buildConfigPayload() {
+      const chkLsb = document.getElementById("chkLsb");
+      return {
+        schemaVersion: "1.0",
+        app: "arduino-recycle-sorter-sim",
+        profileName: "實體機台實測配置",
+        savedAt: new Date().toISOString(),
+        dim: { ...DIM },
+        angles: { ...ANG },
+        ui: {
+          chuteRailsEnabled: Boolean(chuteRailsEnabled),
+          speedMult,
+          dropPose,
+          pauseOnJam: Boolean(pauseOnJam),
+          lsb: Boolean(chkLsb && chkLsb.checked),
+          showCad: Boolean(showCad)
+        }
+      };
+    }
+
+    function clampNum(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function applyConfigPayload(cfg) {
+      if (!cfg || typeof cfg !== "object") {
+        throw new Error("配置檔格式錯誤（非 JSON 物件）");
+      }
+      const srcDim = (cfg.dim && typeof cfg.dim === "object") ? cfg.dim : cfg;
+      const srcAng = (cfg.angles && typeof cfg.angles === "object") ? cfg.angles : cfg;
+      const srcUi = (cfg.ui && typeof cfg.ui === "object") ? cfg.ui : cfg;
+
+      const dimBounds = {
+        totalH: [30, 120], baseLen: [16, 80], baseDepth: [3, 30],
+        leftDivH: [5, 100], rightDivH: [5, 100], leftBinW: [4, 40], midBinW: [4, 40],
+        d9Len: [3, 30], d9WallDist: [0, 40], d10Len: [3, 30], d10WallDist: [0, 40],
+        topGap: [0, 40], gap1: [-10, 30], gap2: [-10, 35], baffleGap: [5, 45],
+        chuteBotW: [8, 60], chuteTopW: [6, 60], chuteH: [4, 30], chuteShiftX: [-20, 20],
+        chuteSlopeDeg: [5, 75], friction: [0.01, 1.0], restitution: [0, 0.9],
+        gravityScale: [100, 1500], servoSpeedDeg: [30, 1080], dropOffset: [-15, 15], dropJitter: [0, 8],
+        bottleL: [4, 30], bottleW: [2, 14], foilL: [4, 30], foilW: [2, 14], canL: [4, 30], canW: [2, 14],
+        d9PivotRatio: [10, 90], d9PivotOffX: [-8, 8], d9PivotOffY: [-8, 8],
+        d10PivotRatio: [10, 90], d10PivotOffX: [-8, 8], d10PivotOffY: [-8, 8]
+      };
+
+      let appliedCount = 0;
+      for (const key of Object.keys(DEFAULT_DIM)) {
+        if (!(key in srcDim)) continue;
+        const defType = typeof DEFAULT_DIM[key];
+        if (defType === "number") {
+          const n = Number(srcDim[key]);
+          if (Number.isFinite(n)) {
+            const b = dimBounds[key];
+            DIM[key] = b ? clampNum(n, b[0], b[1]) : n;
+            appliedCount++;
+          }
+        } else if (defType === "string" && typeof srcDim[key] === "string") {
+          if (key === "d9RefMode" && ["edge", "center"].includes(srcDim[key])) { DIM[key] = srcDim[key]; appliedCount++; }
+          if (key === "d10RefMode" && ["edge", "center"].includes(srcDim[key])) { DIM[key] = srcDim[key]; appliedCount++; }
+          if (key === "heightMode" && ["top", "offsets", "gap"].includes(srcDim[key])) { DIM[key] = srcDim[key]; appliedCount++; }
+        }
+      }
+
+      for (const key of Object.keys(DEFAULT_ANGLES)) {
+        if (!(key in srcAng)) continue;
+        const defType = typeof DEFAULT_ANGLES[key];
+        if (defType === "number") {
+          const n = Math.round(Number(srcAng[key]));
+          if (Number.isFinite(n)) {
+            ANG[key] = clampNum(n, 0, 180);
+            appliedCount++;
+          }
+        } else if (defType === "boolean" && typeof srcAng[key] === "boolean") {
+          ANG[key] = srcAng[key];
+          appliedCount++;
+        }
+      }
+
+      if (typeof srcUi.chuteRailsEnabled === "boolean") chuteRailsEnabled = srcUi.chuteRailsEnabled;
+      if (typeof srcUi.speedMult === "number" && Number.isFinite(srcUi.speedMult)) speedMult = clampNum(srcUi.speedMult, 0.25, 8);
+      if (typeof srcUi.dropPose === "string" && ["random", "upright", "flat"].includes(srcUi.dropPose)) dropPose = srcUi.dropPose;
+      if (typeof srcUi.pauseOnJam === "boolean") pauseOnJam = srcUi.pauseOnJam;
+      if (typeof srcUi.showCad === "boolean") showCad = srcUi.showCad;
+      if (typeof srcUi.lsb === "boolean" && document.getElementById("chkLsb")) {
+        document.getElementById("chkLsb").checked = srcUi.lsb;
+      }
+
+      if (appliedCount === 0) {
+        throw new Error("未在檔案中找到任何可識別的參數欄位");
+      }
+
+      syncUiControlsFromState();
+      if (!activeItem) {
+        d9TargetDeg = d9AngleDeg = ANG.D9_CENTER;
+        d10TargetDeg = d10AngleDeg = ANG.D10_CENTER;
+      }
+      initSliders();
+      refreshUI();
+      renderOledBitmap(currentOledMode);
+      return appliedCount;
+    }
+
+    function syncUiControlsFromState() {
+      const chkPause = document.getElementById("chkPauseOnJam");
+      if (chkPause) chkPause.checked = pauseOnJam;
+      const btnCad = document.getElementById("btnToggleCad");
+      if (btnCad) btnCad.classList.toggle("active-toggle", showCad);
+      document.querySelectorAll("#speedSeg .seg-btn").forEach(b => {
+        b.classList.toggle("active", parseFloat(b.dataset.speed) === speedMult);
+      });
+      document.querySelectorAll("#poseSeg .seg-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.pose === dropPose);
+      });
+    }
+
+    function savePresetToStorage() {
+      try {
+        localStorage.setItem(PRESET_KEY, JSON.stringify(buildConfigPayload()));
+        logSerial("已將目前參數儲存為展示預設 (localStorage)。", "ok");
+        showToast("已儲存為展示預設");
+      } catch (err) {
+        showToast(`儲存失敗：${err.message}`);
+      }
+    }
+
+    function loadPresetFromStorage() {
+      try {
+        const raw = localStorage.getItem(PRESET_KEY);
+        if (!raw) return false;
+        const cfg = JSON.parse(raw);
+        applyConfigPayload(cfg);
+        return true;
+      } catch (err) {
+        console.warn("Failed to load saved preset:", err);
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 8. UI BUILDERS & LIVE DIAGNOSTICS
+    // =========================================================================
+    let sliderRefs = {};
+
+    function buildSlider(container, label, key, min, max, step, unit, onChange) {
+      const wrap = document.createElement("div");
+      wrap.className = "slider-item";
+      wrap.dataset.key = key;
+      wrap.innerHTML = `
+        <div class="slider-top"><label>${label}</label></div>
+        <div class="slider-inputs">
+          <input type="range" min="${min}" max="${max}" step="${step}" value="${DIM[key]}" />
+          <input type="number" min="${min}" max="${max}" step="${step}" value="${DIM[key]}" />
+          <span class="unit">${unit}</span>
+        </div>`;
+      const [rng, num] = wrap.querySelectorAll("input");
+      const update = val => {
+        const v = parseFloat(val);
+        if (isNaN(v)) return;
+        DIM[key] = v;
+        rng.value = v;
+        num.value = v;
+        if (onChange) onChange(v);
+        refreshUI();
+      };
+      rng.addEventListener("input", e => update(e.target.value));
+      num.addEventListener("input", e => update(e.target.value));
+      container.appendChild(wrap);
+      sliderRefs[key] = wrap;
+      return wrap;
+    }
+
+    function buildAngleSlider(container, label, key) {
+      const wrap = document.createElement("div");
+      wrap.className = "slider-item";
+      wrap.innerHTML = `
+        <div class="slider-top"><label>${label}</label></div>
+        <div class="slider-inputs">
+          <input type="range" min="0" max="180" step="1" value="${ANG[key]}" />
+          <input type="number" min="0" max="180" step="1" value="${ANG[key]}" />
+          <span class="unit">°</span>
+        </div>`;
+      const [rng, num] = wrap.querySelectorAll("input");
+      const update = val => {
+        const v = clampNum(parseInt(val, 10) || 0, 0, 180);
+        ANG[key] = v;
+        rng.value = v; num.value = v;
+        if (!activeItem) {
+          if (key === "D9_CENTER") { d9TargetDeg = d9AngleDeg = v; }
+          if (key === "D10_CENTER") { d10TargetDeg = d10AngleDeg = v; }
+        }
+      };
+      rng.addEventListener("input", e => update(e.target.value));
+      num.addEventListener("input", e => update(e.target.value));
+      container.appendChild(wrap);
+    }
+
+    function initSliders() {
+      sliderRefs = {};
+      const cab = document.getElementById("grpCabinet"); cab.innerHTML = "";
+      buildSlider(cab, "機台側牆總高", "totalH", 45, 90, 0.5, "cm");
+      buildSlider(cab, "底長 / 內寬", "baseLen", 24, 50, 0.5, "cm");
+      buildSlider(cab, "底寬 / 前展示深度", "baseDepth", 5, 20, 0.5, "cm");
+      buildSlider(cab, "左固定分隔板高", "leftDivH", 20, 55, 0.5, "cm");
+      buildSlider(cab, "右分隔板高", "rightDivH", 10, 40, 0.5, "cm");
+      buildSlider(cab, "寶特瓶槽寬 (左)", "leftBinW", 6, 20, 0.5, "cm");
+      buildSlider(cab, "鋁箔包槽寬 (中)", "midBinW", 6, 20, 0.5, "cm");
+
+      const baf = document.getElementById("grpBaffles"); baf.innerHTML = "";
+      buildSlider(baf, "D9 擋板(1) 長度", "d9Len", 6, 20, 0.5, "cm");
+      buildSlider(baf, "D9 距左側牆", "d9WallDist", 2, 20, 0.5, "cm");
+      buildSlider(baf, "D10 擋板(2) 長度", "d10Len", 6, 20, 0.5, "cm");
+      buildSlider(baf, "D10 距右側牆", "d10WallDist", 2, 20, 0.5, "cm");
+      buildSlider(baf, "#3 D9 距機台頂端", "topGap", 2, 25, 0.5, "cm");
+      buildSlider(baf, "#1 擋板高於左隔板", "gap1", 0, 18, 0.5, "cm");
+      buildSlider(baf, "#2 擋板高於右隔板", "gap2", 4, 24, 0.5, "cm");
+      buildSlider(baf, "兩板垂直間隔", "baffleGap", 10, 30, 0.5, "cm");
+
+      const rmp = document.getElementById("grpRamp"); rmp.innerHTML = "";
+      buildSlider(rmp, "斜坡底寬 (前端)", "chuteBotW", 12, 32, 0.5, "cm");
+      buildSlider(rmp, "斜坡頂寬 (後端)", "chuteTopW", 10, 32, 0.5, "cm");
+      buildSlider(rmp, "斜坡可見高度", "chuteH", 6, 20, 0.5, "cm");
+      buildSlider(rmp, "斜坡水平偏移", "chuteShiftX", -8, 8, 0.5, "cm");
+      buildSlider(rmp, "斜坡前傾角度", "chuteSlopeDeg", 10, 60, 1, "°");
+      buildSlider(rmp, "投入水平偏移", "dropOffset", -8, 8, 0.5, "cm");
+      buildSlider(rmp, "投入隨機抖動", "dropJitter", 0, 4, 0.1, "cm");
+
+      const phy = document.getElementById("grpPhysics"); phy.innerHTML = "";
+      buildSlider(phy, "摩擦係數 μ", "friction", 0.02, 0.8, 0.02, "");
+      buildSlider(phy, "彈性恢復 e", "restitution", 0.0, 0.7, 0.02, "");
+      buildSlider(phy, "重力加速度", "gravityScale", 250, 900, 10, "cm/s²");
+      buildSlider(phy, "馬達轉速", "servoSpeedDeg", 90, 720, 10, "°/s");
+      buildSlider(phy, "寶特瓶長", "bottleL", 8, 22, 0.5, "cm");
+      buildSlider(phy, "寶特瓶直徑", "bottleW", 3, 9, 0.1, "cm");
+      buildSlider(phy, "鋁箔包長", "foilL", 6, 18, 0.5, "cm");
+      buildSlider(phy, "鋁箔包厚", "foilW", 2.5, 8, 0.1, "cm");
+      buildSlider(phy, "鐵鋁罐長", "canL", 6, 18, 0.5, "cm");
+      buildSlider(phy, "鐵鋁罐直徑", "canW", 3, 9, 0.1, "cm");
+
+      const p9 = document.getElementById("grpD9Pivot"); p9.innerHTML = "";
+      buildSlider(p9, "D9 軸心比例 (50%=正中)", "d9PivotRatio", 10, 90, 1, "%");
+      buildSlider(p9, "D9 馬達軸水平微調 (X)", "d9PivotOffX", -6, 6, 0.1, "cm");
+      buildSlider(p9, "D9 馬達軸垂直微調 (Y)", "d9PivotOffY", -6, 6, 0.1, "cm");
+
+      const p10 = document.getElementById("grpD10Pivot"); p10.innerHTML = "";
+      buildSlider(p10, "D10 軸心比例 (50%=正中)", "d10PivotRatio", 10, 90, 1, "%");
+      buildSlider(p10, "D10 馬達軸水平微調 (X)", "d10PivotOffX", -6, 6, 0.1, "cm");
+      buildSlider(p10, "D10 馬達軸垂直微調 (Y)", "d10PivotOffY", -6, 6, 0.1, "cm");
+
+      const d9g = document.getElementById("grpD9Angles"); d9g.innerHTML = "";
+      buildAngleSlider(d9g, "D9_CENTER (水平)", "D9_CENTER");
+      buildAngleSlider(d9g, "D9_LEFT_DOWN (寶特瓶)", "D9_LEFT_DOWN");
+      buildAngleSlider(d9g, "D9_RIGHT_DOWN (往D10)", "D9_RIGHT_DOWN");
+
+      const d10g = document.getElementById("grpD10Angles"); d10g.innerHTML = "";
+      buildAngleSlider(d10g, "D10_CENTER (水平)", "D10_CENTER");
+      buildAngleSlider(d10g, "D10_LEFT_DOWN (鋁箔包)", "D10_LEFT_DOWN");
+      buildAngleSlider(d10g, "D10_RIGHT_DOWN (鐵鋁罐)", "D10_RIGHT_DOWN");
+
+      document.getElementById("selD9Ref").value = DIM.d9RefMode;
+      document.getElementById("selD10Ref").value = DIM.d10RefMode;
+      document.getElementById("selHeightMode").value = DIM.heightMode;
+      document.getElementById("chkChuteRails").checked = chuteRailsEnabled;
+      document.getElementById("chkInvD9").checked = ANG.invertD9;
+      document.getElementById("chkInvD10").checked = ANG.invertD10;
+    }
+
+    function refreshUI() {
+      const g = getGeom();
+
+      if (sliderRefs.topGap) sliderRefs.topGap.classList.toggle("disabled-item", DIM.heightMode !== "top");
+      if (sliderRefs.gap1) sliderRefs.gap1.classList.toggle("disabled-item", DIM.heightMode !== "offsets");
+      if (sliderRefs.baffleGap) sliderRefs.baffleGap.classList.toggle("disabled-item", DIM.heightMode !== "gap");
+
+      document.getElementById("subBottle").textContent = `${DIM.bottleL}×${DIM.bottleW} cm (左槽)`;
+      document.getElementById("subFoil").textContent = `${DIM.foilL}×${DIM.foilW} cm (中槽)`;
+      document.getElementById("subCan").textContent = `${DIM.canL}×${DIM.canW} cm (右槽)`;
+
+      document.getElementById("baffleComputedInfo").textContent =
+        `實算: #3=${g.actualTopGap.toFixed(1)}cm | #1=${g.actualGap1.toFixed(1)}cm | 間隔=${g.actualGap.toFixed(1)}cm | D9=(${g.d9PivotX.toFixed(1)}, ${g.d9PivotY.toFixed(1)})cm | D10=(${g.d10PivotX.toFixed(1)}, ${g.d10PivotY.toFixed(1)})cm`;
+
+      document.getElementById("d9PivotReadout").textContent =
+        `D9 左臂 ${g.d9LeftArm.toFixed(1)} cm / 右臂 ${g.d9RightArm.toFixed(1)} cm ・ 軸座標 (${g.d9PivotX.toFixed(1)}, ${g.d9PivotY.toFixed(1)}) cm`;
+      document.getElementById("d10PivotReadout").textContent =
+        `D10 左臂 ${g.d10LeftArm.toFixed(1)} cm / 右臂 ${g.d10RightArm.toFixed(1)} cm ・ 軸座標 (${g.d10PivotX.toFixed(1)}, ${g.d10PivotY.toFixed(1)}) cm`;
+
+      // Exact tip clearance at target tilt angles using asymmetric pivot arms
+      const d9LRad = servoAngleToWorldRad(ANG.D9_LEFT_DOWN, ANG.invertD9);
+      const d9RRad = servoAngleToWorldRad(ANG.D9_RIGHT_DOWN, ANG.invertD9);
+      const d10LRad = servoAngleToWorldRad(ANG.D10_LEFT_DOWN, ANG.invertD10);
+      const d10RRad = servoAngleToWorldRad(ANG.D10_RIGHT_DOWN, ANG.invertD10);
+
+      const d9LMinX = Math.min(g.d9PivotX - g.d9LeftArm * Math.cos(d9LRad), g.d9PivotX + g.d9RightArm * Math.cos(d9LRad));
+      const d9RMaxX = Math.max(g.d9PivotX - g.d9LeftArm * Math.cos(d9RRad), g.d9PivotX + g.d9RightArm * Math.cos(d9RRad));
+      const d10LMinX = Math.min(g.d10PivotX - g.d10LeftArm * Math.cos(d10LRad), g.d10PivotX + g.d10RightArm * Math.cos(d10LRad));
+      const d10RMaxX = Math.max(g.d10PivotX - g.d10LeftArm * Math.cos(d10RRad), g.d10PivotX + g.d10RightArm * Math.cos(d10RRad));
+
+      const d9LeftClear = d9LMinX;
+      const d9RightClear = g.baseLen - d9RMaxX;
+      const d10LeftClear = d10LMinX - g.leftDivX;
+      const d10RightClear = g.baseLen - d10RMaxX;
+      const maxDia = Math.max(DIM.bottleW, DIM.foilW, DIM.canW);
+
+      const items = [
+        { name: "D9 距機台頂端 (#3)", val: g.actualTopGap, ref: 8.0, refLbl: "實測" },
+        { name: "D9左端 ↔ 左側牆", val: d9LeftClear, ref: DIM.bottleW, refLbl: "瓶徑" },
+        { name: "D9右端 ↔ 右側牆", val: d9RightClear, ref: DIM.canW, refLbl: "罐徑" },
+        { name: "D10左端 ↔ 左隔板", val: d10LeftClear, ref: DIM.foilW, refLbl: "鋁厚" },
+        { name: "D10右端 ↔ 右側牆", val: d10RightClear, ref: DIM.canW, refLbl: "罐徑" },
+        { name: "D9 ↔ D10 垂直間隔", val: g.actualGap, ref: maxDia, refLbl: "最大物" },
+        { name: "前展示深度 ↔ 最大直徑", val: DIM.baseDepth, ref: maxDia, refLbl: "最大物" }
+      ];
+
+      document.getElementById("diagGrid").innerHTML = items.map(it => {
+        const cls = it.val >= it.ref + 0.8 ? "ok" : (it.val >= it.ref ? "tight" : "bad");
+        return `<div class="diag-item ${cls}">
+          <span>${it.name}</span>
+          <span class="diag-val">${it.val.toFixed(1)} cm</span>
+          <span style="font-size:10.5px;">對照 ${it.refLbl}: ${it.ref.toFixed(1)} cm</span>
+        </div>`;
+      }).join("");
+    }
+
+    function updatePinUI() {
+      const set = (boxId, valId, low, lowTxt, highTxt) => {
+        document.getElementById(boxId).classList.toggle("active-low", low);
+        document.getElementById(valId).textContent = low ? lowTxt : highTxt;
+      };
+      set("pinIrBox", "pinIrVal", irLow, "LOW (偵測!)", "HIGH (無物)");
+      set("pinCapBox", "pinCapVal", capLow, "LOW (金屬!)", "HIGH (無)");
+      set("pinIndBox", "pinIndVal", indLow, "LOW (鋁箔!)", "HIGH (非金)");
+    }
+
+    function setFsm(state) {
+      fsmState = state;
+      document.querySelectorAll(".state-pill").forEach(el => {
+        el.classList.toggle("active", el.dataset.fsm === state);
+      });
+    }
+
+    function updateStatsUI() {
+      const correct = stats.bottle + stats.foil + stats.can;
+      const err = stats.error;
+      const total = correct + err;
+      const rate = total === 0 ? 100 : Math.round((correct / total) * 100);
+      document.getElementById("statTotal").textContent = String(total);
+      document.getElementById("statCorrect").textContent = String(correct);
+      document.getElementById("statError").textContent = String(err);
+      document.getElementById("statRate").textContent = `${rate}%`;
+    }
+
+    function addHistory(type, ok, label) {
+      dropHistory.unshift({ type, ok, label });
+      if (dropHistory.length > 14) dropHistory.pop();
+      document.getElementById("historyBar").innerHTML = dropHistory.map(h =>
+        `<span class="hist-pill ${h.ok ? "ok" : "err"}">${typeLabel(h.type)}→${h.label}</span>`
+      ).join("");
+    }
+
+    function setDropButtonsDisabled(disabled) {
+      document.getElementById("btnDropBottle").disabled = disabled;
+      document.getElementById("btnDropFoil").disabled = disabled;
+      document.getElementById("btnDropCan").disabled = disabled;
+    }
+
+    function logSerial(msg, cls = "") {
+      const box = document.getElementById("serialBox");
+      const now = new Date();
+      const t = now.toTimeString().slice(0, 8);
+      const line = document.createElement("div");
+      line.className = `log-line log-${cls}`;
+      line.innerHTML = `<span class="log-time">[${t}]</span>${msg}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2300);
+    }
+
+    // =========================================================================
+    // 9. ADMIN LOCK MODAL
+    // =========================================================================
+    function setAdminUnlocked(unlocked) {
+      adminUnlocked = unlocked;
+      const panel = document.getElementById("adminPanel");
+      const btn = document.getElementById("btnOpenAdmin");
+      const badge = document.getElementById("physicsBadge");
+      panel.classList.toggle("unlocked", unlocked);
+      btn.classList.toggle("unlocked", unlocked);
+      btn.textContent = unlocked ? "🔓 管理層已解鎖" : "🔒 管理層設定";
+      badge.textContent = unlocked ? "管理層編輯模式" : "展示就緒・SAT 8-Substep";
+      if (unlocked) {
+        initSliders();
+        refreshUI();
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function openAdminModal() {
+      const modal = document.getElementById("adminModal");
+      const input = document.getElementById("adminPwdInput");
+      const err = document.getElementById("adminModalErr");
+      err.textContent = "";
+      input.value = "";
+      modal.classList.add("open");
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.remove("open");
+    }
+
+    function submitAdminPassword() {
+      const input = document.getElementById("adminPwdInput");
+      const err = document.getElementById("adminModalErr");
+      const card = document.getElementById("adminModalCard");
+      const pwd = input.value.trim();
+      if (gateHash(pwd) === ADMIN_GATE_HASH) {
+        closeAdminModal();
+        setAdminUnlocked(true);
+        logSerial("管理層控制面板已解鎖。", "warn");
+        showToast("已解鎖管理層控制面板");
+      } else {
+        err.textContent = "密碼錯誤，請重新輸入。";
+        input.value = "";
+        input.focus();
+        card.classList.remove("shake");
+        void card.offsetWidth;
+        card.classList.add("shake");
+      }
+    }
+
+    // =========================================================================
+    // 10. EVENT WIRING
+    // =========================================================================
+    function bindEvents() {
+      // Admin lock modal
+      document.getElementById("btnOpenAdmin").addEventListener("click", () => {
+        if (adminUnlocked) {
+          setAdminUnlocked(false);
+          showToast("已鎖定並返回展示模式");
+        } else {
+          openAdminModal();
+        }
+      });
+      document.getElementById("btnLockAdmin").addEventListener("click", () => {
+        setAdminUnlocked(false);
+        showToast("已鎖定並返回展示模式");
+      });
+      document.getElementById("btnCancelAdmin").addEventListener("click", closeAdminModal);
+      document.getElementById("btnSubmitAdmin").addEventListener("click", submitAdminPassword);
+      document.getElementById("adminModal").addEventListener("click", e => {
+        if (e.target.id === "adminModal") closeAdminModal();
+      });
+      document.getElementById("adminPwdInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); submitAdminPassword(); }
+        if (e.key === "Escape") { e.preventDefault(); closeAdminModal(); }
+      });
+      window.addEventListener("keydown", e => {
+        if (e.key === "Escape" && document.getElementById("adminModal").classList.contains("open")) {
+          closeAdminModal();
+        }
+      });
+
+      // Save preset & JSON Export / Import
+      document.getElementById("btnSavePreset").addEventListener("click", savePresetToStorage);
+      document.getElementById("btnExportConfig").addEventListener("click", () => {
+        const payload = buildConfigPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const stamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `recycle_sorter_config_${stamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        logSerial("已下載 JSON 配置檔。", "ok");
+        showToast("已下載 JSON 配置檔");
+      });
+      document.getElementById("btnImportConfig").addEventListener("click", () => {
+        document.getElementById("configFileInput").click();
+      });
+      document.getElementById("configFileInput").addEventListener("change", e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const cfg = JSON.parse(String(reader.result));
+            const count = applyConfigPayload(cfg);
+            logSerial(`已導入配置檔：${file.name}（共套用 ${count} 項參數）`, "ok");
+            showToast(`已導入 ${file.name}（如需下次自動套用請按「儲存為展示預設」）`);
+          } catch (err) {
+            logSerial(`配置檔讀取失敗：${err.message}`, "err");
+            showToast(`導入失敗：${err.message}`);
+          } finally {
+            e.target.value = "";
+          }
+        };
+        reader.readAsText(file, "utf-8");
+      });
+
+      // Scale, Speed, Pose
+      document.querySelectorAll("#scaleSeg .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#scaleSeg .seg-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          scaleMult = parseFloat(btn.dataset.scale);
+        });
+      });
+      document.querySelectorAll("#speedSeg .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#speedSeg .seg-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          speedMult = parseFloat(btn.dataset.speed);
+        });
+      });
+      document.querySelectorAll("#poseSeg .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#poseSeg .seg-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          dropPose = btn.dataset.pose;
+        });
+      });
+
+      document.getElementById("btnToggleCad").addEventListener("click", e => {
+        showCad = !showCad;
+        e.currentTarget.classList.toggle("active-toggle", showCad);
+      });
+      document.getElementById("btnClearJams").addEventListener("click", () => {
+        jamHotspots = [];
+        showToast("已清除紅色卡件 ✕ 標記");
+      });
+      document.getElementById("chkPauseOnJam").addEventListener("change", e => {
+        pauseOnJam = e.target.checked;
+      });
+      document.getElementById("chkChuteRails").addEventListener("change", e => {
+        chuteRailsEnabled = e.target.checked;
+        showToast(chuteRailsEnabled ? "已啟用斜坡左右擋邊（測試用）" : "已關閉擋邊（還原開放式斜坡）");
+      });
+      document.getElementById("btnResumeJam").addEventListener("click", () => finishCycleAndReset());
+
+      // Drop & Fig 2 action buttons
+      document.getElementById("btnDropBottle").addEventListener("click", () => spawnItem("bottle"));
+      document.getElementById("btnDropFoil").addEventListener("click", () => spawnItem("foil"));
+      document.getElementById("btnDropCan").addEventListener("click", () => spawnItem("can"));
+
+      document.getElementById("btnRandomTest").addEventListener("click", () => {
+        if (activeItem || batchQueue.length > 0) return;
+        const pool = [
+          "bottle","bottle","bottle","bottle","bottle",
+          "foil","foil","foil","foil","foil",
+          "can","can","can","can","can"
+        ];
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+        }
+        batchQueue = pool;
+        logSerial("開始隨機混測 (15 次：寶特瓶/鋁箔包/鐵鋁罐各 5 次) ...", "warn");
+        spawnItem(batchQueue.shift());
+      });
+
+      document.getElementById("btnStopReset").addEventListener("click", () => {
+        batchQueue = [];
+        settledGhosts = [];
+        finishCycleAndReset();
+        logSerial("已停止並將機台歸位重置。", "info");
+      });
+
+      document.getElementById("btnRebootInit").addEventListener("click", () => {
+        batchQueue = [];
+        settledGhosts = [];
+        finishCycleAndReset();
+        setDropButtonsDisabled(true);
+        setFsm("INIT");
+        setOledMode("init");
+        logSerial("系統重新開機 (Init)...", "warn");
+        rebootTimerId = setTimeout(() => {
+          rebootTimerId = null;
+          setFsm("STANDBY");
+          setOledMode("standby");
+          setDropButtonsDisabled(false);
+          logSerial("初始化完成，進入待機狀態 (STANDBY)。", "ok");
+        }, 1100);
+      });
+
+      document.getElementById("btnClearStats").addEventListener("click", () => {
+        stats.bottle = 0;
+        stats.foil = 0;
+        stats.can = 0;
+        stats.error = 0;
+        stats.jam = 0;
+        dropHistory.length = 0;
+        settledGhosts = [];
+        jamHotspots = [];
+        document.getElementById("historyBar").innerHTML = "";
+        updateStatsUI();
+        showToast("已清空分類統計與卡件標記");
+        logSerial("已清空所有分類統計。", "info");
+      });
+
+      // OLED quick preview
+      document.querySelectorAll(".oled-quick button").forEach(btn => {
+        btn.addEventListener("click", () => setOledMode(btn.dataset.oled));
+      });
+      document.getElementById("chkLsb").addEventListener("change", () => renderOledBitmap(currentOledMode));
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      // Baffle ref modes & invert checkboxes
+      document.getElementById("selD9Ref").addEventListener("change", e => { DIM.d9RefMode = e.target.value; refreshUI(); });
+      document.getElementById("selD10Ref").addEventListener("change", e => { DIM.d10RefMode = e.target.value; refreshUI(); });
+      document.getElementById("selHeightMode").addEventListener("change", e => { DIM.heightMode = e.target.value; refreshUI(); });
+      document.getElementById("chkInvD9").addEventListener("change", e => { ANG.invertD9 = e.target.checked; refreshUI(); });
+      document.getElementById("chkInvD10").addEventListener("change", e => { ANG.invertD10 = e.target.checked; refreshUI(); });
+
+      // Restore / reset buttons
+      document.getElementById("btnResetPivots").addEventListener("click", () => {
+        DIM.d9PivotRatio = 50; DIM.d9PivotOffX = 0; DIM.d9PivotOffY = 0;
+        DIM.d10PivotRatio = 50; DIM.d10PivotOffX = 0; DIM.d10PivotOffY = 0;
+        initSliders(); refreshUI();
+        showToast("已將 D9 / D10 馬達轉軸重置至中央");
+      });
+      document.getElementById("btnRestoreDims").addEventListener("click", () => {
+        DIM = { ...DEFAULT_DIM };
+        chuteRailsEnabled = false;
+        initSliders(); refreshUI();
+        showToast("已還原實測預設尺寸");
+      });
+      document.getElementById("btnRestoreAngles").addEventListener("click", () => {
+        ANG = { ...DEFAULT_ANGLES };
+        if (!activeItem) {
+          d9TargetDeg = d9AngleDeg = ANG.D9_CENTER;
+          d10TargetDeg = d10AngleDeg = ANG.D10_CENTER;
+        }
+        initSliders(); refreshUI();
+        showToast("已還原預設擋板角度");
+      });
+      document.getElementById("btnCopyConstants").addEventListener("click", () => {
+        const txt = `const int D9_CENTER = ${ANG.D9_CENTER};\nconst int D9_LEFT_DOWN = ${ANG.D9_LEFT_DOWN};\nconst int D9_RIGHT_DOWN = ${ANG.D9_RIGHT_DOWN};\nconst int D10_CENTER = ${ANG.D10_CENTER};\nconst int D10_LEFT_DOWN = ${ANG.D10_LEFT_DOWN};\nconst int D10_RIGHT_DOWN = ${ANG.D10_RIGHT_DOWN};`;
+        copyText(txt, "已複製 Arduino 角度常數");
+      });
+
+      document.getElementById("btnCopyLog").addEventListener("click", () => {
+        copyText(document.getElementById("serialBox").innerText, "已複製 Serial Log");
+      });
+      document.getElementById("btnClearLog").addEventListener("click", () => {
+        document.getElementById("serialBox").innerHTML = "";
+      });
+
+      // Sketch editor
+      document.getElementById("inoEditor").value = DEFAULT_SKETCH;
+      document.getElementById("btnUploadIno").addEventListener("click", () => document.getElementById("inoFileInput").click());
+      document.getElementById("inoFileInput").addEventListener("change", e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { document.getElementById("inoEditor").value = r.result; showToast(`已載入 ${f.name}`); };
+        r.readAsText(f);
+      });
+      document.getElementById("btnParseIno").addEventListener("click", () => {
+        const src = document.getElementById("inoEditor").value;
+        const keys = ["D9_CENTER","D9_LEFT_DOWN","D9_RIGHT_DOWN","D10_CENTER","D10_LEFT_DOWN","D10_RIGHT_DOWN"];
+        let count = 0;
+        for (const k of keys) {
+          const m = src.match(new RegExp(`const\\s+int\\s+${k}\\s*=\\s*(\\d+)`));
+          if (m) { ANG[k] = clampNum(parseInt(m[1], 10), 0, 180); count++; }
+        }
+        initSliders(); refreshUI();
+        showToast(`已解析並套用 ${count} 個角度常數`);
+      });
+      document.getElementById("btnRestoreIno").addEventListener("click", () => {
+        document.getElementById("inoEditor").value = DEFAULT_SKETCH;
+        showToast("已還原 20261217OLED.ino");
+      });
+    }
+
+    function copyText(txt, toastMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(toastMsg)).catch(() => fallbackCopy(txt, toastMsg));
+      } else {
+        fallbackCopy(txt, toastMsg);
+      }
+    }
+    function fallbackCopy(txt, toastMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(toastMsg);
+    }
+
+    // =========================================================================
+    // 11. MAIN LOOP
+    // =========================================================================
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = (ts - lastTs) / 1000;
+      lastTs = ts;
+      stepPhysics(dt);
+      renderCabinet();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("load", () => {
+      initSliders();
+      const loadedPreset = loadPresetFromStorage();
+      syncUiControlsFromState();
+      refreshUI();
+      updateStatsUI();
+      bindEvents();
+      setOledMode("standby");
+      logSerial("Arduino 資源回收分類機模擬器 v3.4 啟動完成。", "ok");
+      if (loadedPreset) {
+        logSerial("已自動載入瀏覽器儲存的展示預設值。", "info");
+      } else {
+        logSerial("已套用實體機台量測預設值（橫放姿態・垂直間隔 17.5cm）。", "info");
+      }
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
